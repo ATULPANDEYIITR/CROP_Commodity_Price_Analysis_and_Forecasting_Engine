@@ -14,18 +14,16 @@ from crop_engine.service import run_forecast
 
 def wheat_lucknow() -> pd.DataFrame:
     data = generate_demo_data()
-    return data.loc[
-        data["commodity"].eq("Wheat") & data["market"].eq("Lucknow")
-    ].reset_index(drop=True)
+    return data.loc[data["commodity"].eq("Wheat") & data["market"].eq("Lucknow")].reset_index(
+        drop=True
+    )
 
 
 def test_auto_forecast_returns_requested_horizon_and_finite_values() -> None:
     result = forecast_prices(wheat_lucknow(), horizon=9, frequency="MS")
     assert len(result.forecast) == 9
     assert result.selected_model in MODEL_NAMES[1:]
-    assert np.isfinite(
-        result.forecast[["forecast", "lower_bound", "upper_bound"]]
-    ).all().all()
+    assert np.isfinite(result.forecast[["forecast", "lower_bound", "upper_bound"]]).all().all()
     assert (result.forecast["lower_bound"] >= 0).all()
     assert result.observations == 84
     assert result.metrics["mae"] >= 0
@@ -107,7 +105,5 @@ def test_future_dates_follow_requested_frequency() -> None:
 
 def test_missing_periods_are_forward_filled_without_future_lookahead() -> None:
     data = wheat_lucknow().iloc[[0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]].copy()
-    result = forecast_prices(
-        data, horizon=2, frequency="MS", model="Moving average"
-    )
+    result = forecast_prices(data, horizon=2, frequency="MS", model="Moving average")
     assert any("forward-filled" in warning for warning in result.warnings)

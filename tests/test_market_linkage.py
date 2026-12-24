@@ -47,12 +47,7 @@ def test_scorecard_compares_each_market_pair_and_keeps_common_coverage() -> None
 
 def test_pair_history_does_not_fill_missing_market_prices() -> None:
     data = market_data()
-    data = data.loc[
-        ~(
-            (data["market"] == "Beta")
-            & (data["date"] == pd.Timestamp("2024-01-01"))
-        )
-    ]
+    data = data.loc[~((data["market"] == "Beta") & (data["date"] == pd.Timestamp("2024-01-01")))]
     history = build_market_pair_history(
         data, "Wheat", "INR/quintal", "Alpha", "Beta", frequency="MS", window=4
     )

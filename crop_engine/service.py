@@ -16,9 +16,7 @@ def select_price_series(
 ) -> pd.DataFrame:
     """Select one commodity-market series, optionally restricted to a price unit."""
     clean = normalize_price_data(data)
-    selected = clean.loc[
-        clean["commodity"].eq(commodity) & clean["market"].eq(market)
-    ].copy()
+    selected = clean.loc[clean["commodity"].eq(commodity) & clean["market"].eq(market)].copy()
     if unit is not None:
         selected = selected.loc[selected["unit"].eq(unit)].copy()
     available_units = selected["unit"].dropna().unique().tolist()

@@ -47,9 +47,7 @@ def test_anomaly_detector_validates_threshold_and_schema() -> None:
 
 
 def test_market_scorecard_compares_same_commodity_and_unit() -> None:
-    result = build_market_scorecard(
-        generate_demo_data(), "Wheat", "INR/quintal", frequency="MS"
-    )
+    result = build_market_scorecard(generate_demo_data(), "Wheat", "INR/quintal", frequency="MS")
     assert len(result) == 3
     assert set(result["market"]) == {"Lucknow", "Kanpur", "Varanasi"}
     assert result["latest_price"].is_monotonic_decreasing
@@ -71,6 +69,4 @@ def test_analytics_rejects_invalid_frequency_and_window() -> None:
     with pytest.raises(ValueError, match="frequency"):
         build_market_scorecard(data, "Wheat", "INR/quintal", frequency="M")
     with pytest.raises(ValueError, match="window"):
-        build_price_analytics(
-            data, "Wheat", "Lucknow", "INR/quintal", window=1
-        )
+        build_price_analytics(data, "Wheat", "Lucknow", "INR/quintal", window=1)

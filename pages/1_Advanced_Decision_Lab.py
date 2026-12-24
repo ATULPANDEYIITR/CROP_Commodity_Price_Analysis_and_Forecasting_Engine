@@ -267,6 +267,5 @@ with scenario_tab:
         st.error(f"Scenario simulation is unavailable: {exc}")
 
 st.caption(
-    "CROP · Decision intelligence · Verify provenance and review assumptions "
-    "before operational use"
+    "CROP · Decision intelligence · Verify provenance and review assumptions before operational use"
 )

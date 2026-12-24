@@ -45,11 +45,7 @@ def simulate_price_scenarios(
     if forecast["date"].isna().any():
         raise ValueError("forecast dates must be present and unique.")
     dates = pd.to_datetime(forecast["date"], errors="coerce")
-    if (
-        dates.isna().any()
-        or dates.duplicated().any()
-        or not dates.is_monotonic_increasing
-    ):
+    if dates.isna().any() or dates.duplicated().any() or not dates.is_monotonic_increasing:
         raise ValueError("forecast dates must be valid and in ascending order.")
     baseline = pd.to_numeric(forecast["forecast"], errors="coerce").to_numpy(dtype=float)
     if not np.isfinite(baseline).all() or (baseline < 0).any():
