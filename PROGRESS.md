@@ -34,12 +34,12 @@
 - Added a narrowly scoped Ruff import-order exception for the synthetic-data module after the runner repeatedly classified its simple NumPy/Pandas import block as unsorted.
 
 ### Local verification
-- `python -m pytest -q --ignore=tests/test_dashboard.py`: **36 passed**.
+- Prior baseline local run before advanced additions: `python -m pytest -q --ignore=tests/test_dashboard.py`: **36 passed**. This is not a test result for the advanced 1.2.0 tree.
 - `python -m compileall -q crop_engine app.py main.py`: passed.
 - CLI smoke test generated a three-period Wheat/Lucknow forecast CSV successfully; output contained a header plus three forecast rows.
 - Package wheel build, TOML parsing, workflow YAML parsing, and `git diff --check` passed during implementation.
-- The dashboard smoke test is present in CI but was not run locally because Streamlit is not installed in this runner.
-- A local `git clone` / fresh-clone verification attempt was blocked because this runner could not resolve `github.com`. GitHub Actions was able to check out the repository in its jobs.
+- The dashboard smoke test is present in CI but was not run locally because Streamlit is not installed in this runner. Ruff is also unavailable locally; the advanced feature tests have not been run in this container.
+- Fresh-clone verification for the advanced tree is blocked: a direct `git ls-remote` attempt in the current container failed because DNS could not resolve `github.com`. The latest Actions jobs remain queued, so a remote checkout/test result for this tree is not yet available.
 - Environment-wide `pip check` reports an unrelated pre-existing `moviepy` / `pillow` version conflict; it is not introduced by this project dependency set.
 
 ### GitHub Actions status
@@ -51,6 +51,8 @@
 ### Advanced remote commits on main
 - `25854aefd4da0e7d3e389fb71854dcddf947d6a6` — `feat(analytics): add rolling backtests and market intelligence`
 - `d7e276b0a9e86ce33c858ebf2d4619c17a75fa9c` — `feat(ui): expose advanced forecasting and intelligence workspaces`
+- `8af7a7e11b72fd245641d384a18b86047caa8c1e` — `feat(governance): add reproducible forecast audit reports`
+- `5eb508222eb2257bd33e54ece059be1b4c989a0a` — `docs(release): document audit reports and advance version`
 
 ### Remote commits on main
 1. `14f00d51c498cf654135263195840b735e403411` — `feat(core): implement validated commodity forecasting engine`
@@ -67,6 +69,7 @@
 12. `d7e276b0a9e86ce33c858ebf2d4619c17a75fa9c` — `feat(ui): expose advanced forecasting and intelligence workspaces`
 13. `d04924cf26ea890c00a1e8a98b45d8f24c28e117` — `docs: document advanced forecasting and market intelligence`
 14. `8af7a7e11b72fd245641d384a18b86047caa8c1e` — `feat(governance): add reproducible forecast audit reports`
+15. `5eb508222eb2257bd33e54ece059be1b4c989a0a` — `docs(release): document audit reports and advance version`
 
 ### Constraints and pending work
 - The GitHub integration does not expose a tag/release creation operation. The starting point is preserved by a backup branch; no release tag is claimed.
