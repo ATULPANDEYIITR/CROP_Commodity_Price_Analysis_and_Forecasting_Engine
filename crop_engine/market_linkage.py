@@ -155,16 +155,20 @@ def build_market_linkage_scorecard(
     rows: list[dict[str, float | int | str]] = []
     for market_a, market_b in combinations(panel.columns.tolist(), 2):
         history = _pair_history(panel, market_a, market_b, window)
-        returns = history[["market_a_return_pct", "market_b_return_pct"]].dropna()
+        return_panel = history[
+            ["market_a_return_pct", "market_b_return_pct"]
+        ].copy()
+        return_panel.columns = [market_a, market_b]
+        returns = return_panel.dropna()
         if len(returns) < min_observations:
             continue
-        returns.columns = [market_a, market_b]
         price_correlation = float(
             history["market_a_price"].corr(history["market_b_price"])
         )
         return_correlation = float(returns[market_a].corr(returns[market_b]))
         rolling_values = history["rolling_return_correlation"].dropna()
-        lag_results = _lead_lag_correlations(returns, market_a, market_b, max_lag)
+        # Preserve the regular time grid so missing returns are not treated as adjacent periods.
+        lag_results = _lead_lag_correlations(return_panel, market_a, market_b, max_lag)
         strongest_lag, strongest_correlation = (
             max(lag_results, key=lambda item: abs(item[1]))
             if lag_results
