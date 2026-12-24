@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -14,6 +16,7 @@ from crop_engine.analytics import (
 from crop_engine.data import DataValidationError, normalize_price_data
 from crop_engine.forecasting import MODEL_NAMES
 from crop_engine.sample_data import generate_demo_data
+from crop_engine.reporting import build_forecast_audit_report
 from crop_engine.service import run_forecast
 
 st.set_page_config(
@@ -141,6 +144,14 @@ try:
     anomaly_frame = detect_price_anomalies(analytics_frame)
     market_scorecard = build_market_scorecard(
         prices, commodity, unit, frequency=frequency
+    )
+    audit_report = build_forecast_audit_report(
+        prices,
+        result,
+        commodity=commodity,
+        market=market,
+        unit=unit,
+        requested_model=model,
     )
 except (DataValidationError, ValueError) as exc:
     st.error(f"Analysis unavailable: {exc}")
@@ -324,6 +335,13 @@ with forecast_lab:
             data=result.forecast.to_csv(index=False).encode("utf-8"),
             file_name=f"{commodity.lower()}_{market.lower()}_forecast.csv".replace(" ", "_"),
             mime="text/csv",
+            use_container_width=True,
+        )
+        st.download_button(
+            "Download forecast audit report (JSON)",
+            data=json.dumps(audit_report, ensure_ascii=False, indent=2, allow_nan=False),
+            file_name=f"{commodity.lower()}_{market.lower()}_audit.json".replace(" ", "_"),
+            mime="application/json",
             use_container_width=True,
         )
     with right:
@@ -512,6 +530,8 @@ with data_quality:
     st.write(f"**Selected series:** {commodity} · {market} · {unit}")
     st.write(f"**Aggregated observations:** {result.observations:,}")
     st.write(f"**Aggregated history range:** {first_date} to {last_date}")
+    st.write(f"**Forecast run ID:** `{audit_report['run_id']}`")
+    st.write(f"**Dataset SHA-256:** `{audit_report['dataset']['sha256']}`")
     st.dataframe(prices.head(100), use_container_width=True, hide_index=True)
     st.caption(
         "Validation is structural and numerical. It does not independently verify source "

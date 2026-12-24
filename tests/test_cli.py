@@ -17,6 +17,8 @@ def test_cli_writes_forecast_csv(tmp_path: Path) -> None:
             "3",
             "--output",
             str(output),
+            "--report-json",
+            str(tmp_path / "nested" / "audit.json"),
         ],
         check=False,
         capture_output=True,
@@ -26,6 +28,10 @@ def test_cli_writes_forecast_csv(tmp_path: Path) -> None:
     assert output.exists()
     assert len(output.read_text(encoding="utf-8").splitlines()) == 4
     assert "Model:" in completed.stdout
+    audit = tmp_path / "nested" / "audit.json"
+    assert audit.exists()
+    report = json.loads(audit.read_text(encoding="utf-8"))
+    assert len(report["dataset"]["sha256"]) == 64
 
 
 def test_cli_help_is_available() -> None:

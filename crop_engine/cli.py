@@ -8,6 +8,7 @@ from pathlib import Path
 from crop_engine.data import DataValidationError, read_price_csv
 from crop_engine.forecasting import MODEL_NAMES
 from crop_engine.sample_data import generate_demo_data
+from crop_engine.reporting import build_forecast_audit_report, write_forecast_audit_report
 from crop_engine.service import run_forecast
 
 
@@ -37,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output", type=Path, default=Path("forecast.csv"), help="Forecast CSV path."
     )
+    parser.add_argument(
+        "--report-json",
+        type=Path,
+        help="Optional privacy-conscious JSON audit report path.",
+    )
     return parser
 
 
@@ -57,6 +63,22 @@ def main(argv: list[str] | None = None) -> int:
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         result.forecast.to_csv(args.output, index=False)
+        if args.report_json:
+            report = build_forecast_audit_report(
+                data,
+                result,
+                commodity=args.commodity,
+                market=args.market,
+                unit=args.unit or str(
+                    data.loc[
+                        data["commodity"].eq(args.commodity)
+                        & data["market"].eq(args.market),
+                        "unit",
+                    ].iloc[0]
+                ),
+                requested_model=args.model,
+            )
+            write_forecast_audit_report(args.report_json, report)
     except (DataValidationError, OSError, ValueError) as exc:
         parser.error(str(exc))
 
@@ -76,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
         f"| Radius: {result.interval_radius:.2f}"
     )
     print(f"Forecast written to: {args.output.resolve()}")
+    if args.report_json:
+        print(f"Audit report written to: {args.report_json.resolve()}")
     for warning in result.warnings:
         print(f"WARNING: {warning}")
     return 0

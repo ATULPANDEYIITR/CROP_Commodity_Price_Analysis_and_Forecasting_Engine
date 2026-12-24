@@ -16,18 +16,21 @@ from crop_engine.forecasting import (
     rolling_origin_backtest,
 )
 from crop_engine.sample_data import generate_demo_data
+from crop_engine.reporting import build_forecast_audit_report, write_forecast_audit_report
 
 __all__ = [
     "DataValidationError",
     "ForecastResult",
     "build_market_scorecard",
     "build_price_analytics",
+    "build_forecast_audit_report",
     "detect_price_anomalies",
     "forecast_prices",
     "generate_demo_data",
     "normalize_price_data",
     "read_price_csv",
     "rolling_origin_backtest",
+    "write_forecast_audit_report",
 ]
 
 __version__ = "1.1.0"
