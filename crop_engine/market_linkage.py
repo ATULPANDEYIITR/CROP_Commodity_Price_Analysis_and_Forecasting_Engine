@@ -34,18 +34,12 @@ def _market_panel(
     frequency: str,
 ) -> pd.DataFrame:
     clean = normalize_price_data(data)
-    selected = clean.loc[
-        clean["commodity"].eq(commodity) & clean["unit"].eq(unit)
-    ]
+    selected = clean.loc[clean["commodity"].eq(commodity) & clean["unit"].eq(unit)]
     if selected.empty:
-        raise DataValidationError(
-            f"No observations found for {commodity} with price unit {unit}."
-        )
+        raise DataValidationError(f"No observations found for {commodity} with price unit {unit}.")
     series: dict[str, pd.Series] = {}
     for market, market_data in selected.groupby("market", sort=True):
-        grouped = (
-            market_data.set_index("date")["price"].sort_index().resample(frequency).mean()
-        )
+        grouped = market_data.set_index("date")["price"].sort_index().resample(frequency).mean()
         series[str(market)] = grouped
     panel = pd.concat(series, axis=1).sort_index()
     if panel.shape[1] < 2:
@@ -100,9 +94,9 @@ def _pair_history(
     valid_pair_returns = shared_now & shared_previous
     returns = panel_returns.where(valid_pair_returns).loc[paired_prices.index]
     relative_spread = (paired_prices[market_a] / paired_prices[market_b] - 1) * 100
-    rolling_correlation = returns[market_a].rolling(
-        window=window, min_periods=window
-    ).corr(returns[market_b])
+    rolling_correlation = (
+        returns[market_a].rolling(window=window, min_periods=window).corr(returns[market_b])
+    )
     return pd.DataFrame(
         {
             "date": paired_prices.index,
@@ -162,17 +156,13 @@ def build_market_linkage_scorecard(
         returns = return_panel.dropna()
         if len(returns) < min_observations:
             continue
-        price_correlation = float(
-            history["market_a_price"].corr(history["market_b_price"])
-        )
+        price_correlation = float(history["market_a_price"].corr(history["market_b_price"]))
         return_correlation = float(returns[market_a].corr(returns[market_b]))
         rolling_values = history["rolling_return_correlation"].dropna()
         # Preserve the regular time grid so missing returns are not treated as adjacent periods.
         lag_results = _lead_lag_correlations(return_panel, market_a, market_b, max_lag)
         strongest_lag, strongest_correlation = (
-            max(lag_results, key=lambda item: abs(item[1]))
-            if lag_results
-            else (0, float("nan"))
+            max(lag_results, key=lambda item: abs(item[1])) if lag_results else (0, float("nan"))
         )
         direction = (
             f"{market_a} leads {market_b}"

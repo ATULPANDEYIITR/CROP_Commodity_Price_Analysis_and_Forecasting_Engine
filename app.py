@@ -99,9 +99,9 @@ with st.sidebar:
     )
     market = st.selectbox("Market / mandi", market_options)
     unit_options = sorted(
-        prices.loc[
-            prices["commodity"].eq(commodity) & prices["market"].eq(market), "unit"
-        ].unique().tolist()
+        prices.loc[prices["commodity"].eq(commodity) & prices["market"].eq(market), "unit"]
+        .unique()
+        .tolist()
     )
     unit = st.selectbox("Price unit", unit_options)
     frequency_label = st.selectbox(
@@ -124,9 +124,7 @@ with st.sidebar:
 
 try:
     selected = prices.loc[
-        prices["commodity"].eq(commodity)
-        & prices["market"].eq(market)
-        & prices["unit"].eq(unit)
+        prices["commodity"].eq(commodity) & prices["market"].eq(market) & prices["unit"].eq(unit)
     ]
     result = run_forecast(
         selected,
@@ -142,9 +140,7 @@ try:
         prices, commodity, market, unit, frequency=frequency, window=3
     )
     anomaly_frame = detect_price_anomalies(analytics_frame)
-    market_scorecard = build_market_scorecard(
-        prices, commodity, unit, frequency=frequency
-    )
+    market_scorecard = build_market_scorecard(prices, commodity, unit, frequency=frequency)
     audit_report = build_forecast_audit_report(
         prices,
         result,
@@ -235,8 +231,12 @@ with overview:
     with right:
         st.markdown("#### Data and model status")
         st.write(f"Rows in source dataset: **{len(prices):,}**")
-        st.write(f"Markets for {commodity}: **{prices.loc[prices['commodity'].eq(commodity), 'market'].nunique()}**")
-        st.write(f"Rolling-origin folds: **{int(result.backtest['folds'].max()) if not result.backtest.empty else 0}**")
+        st.write(
+            f"Markets for {commodity}: **{prices.loc[prices['commodity'].eq(commodity), 'market'].nunique()}**"
+        )
+        st.write(
+            f"Rolling-origin folds: **{int(result.backtest['folds'].max()) if not result.backtest.empty else 0}**"
+        )
         st.write(f"Empirical holdout interval: **{int(coverage * 100)}% residual band**")
 
 with forecast_lab:
@@ -410,7 +410,10 @@ with backtesting:
         backtest_cols = st.columns(3)
         backtest_cols[0].metric("Rolling folds", int(result.backtest["folds"].max()))
         backtest_cols[1].metric("Periods per fold", int(result.backtest["horizon"].max()))
-        backtest_cols[2].metric("Evaluation points", int(result.backtest["folds"].max() * result.backtest["horizon"].max()))
+        backtest_cols[2].metric(
+            "Evaluation points",
+            int(result.backtest["folds"].max() * result.backtest["horizon"].max()),
+        )
         st.dataframe(result.backtest, use_container_width=True, hide_index=True)
         backtest_chart = go.Figure(
             go.Bar(
@@ -463,9 +466,7 @@ with market_intelligence:
         mime="text/csv",
     )
     st.markdown("#### Unusual price movements")
-    anomaly_rows = anomalies.loc[
-        :, ["date", "price", "change_pct", "robust_z_score"]
-    ].copy()
+    anomaly_rows = anomalies.loc[:, ["date", "price", "change_pct", "robust_z_score"]].copy()
     if anomaly_rows.empty:
         st.success("No period returns crossed the robust anomaly threshold.")
     else:
@@ -526,7 +527,9 @@ with data_quality:
         "The uploaded dataset passed schema validation: required fields, dates, positive finite "
         "prices, nonblank labels, and unique date/commodity/market/unit keys."
     )
-    st.write(f"**Source date range:** {prices['date'].min():%Y-%m-%d} to {prices['date'].max():%Y-%m-%d}")
+    st.write(
+        f"**Source date range:** {prices['date'].min():%Y-%m-%d} to {prices['date'].max():%Y-%m-%d}"
+    )
     st.write(f"**Selected series:** {commodity} · {market} · {unit}")
     st.write(f"**Aggregated observations:** {result.observations:,}")
     st.write(f"**Aggregated history range:** {first_date} to {last_date}")

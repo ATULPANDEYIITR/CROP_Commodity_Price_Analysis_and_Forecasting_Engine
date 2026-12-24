@@ -21,9 +21,7 @@ def _selected_series(
         raise ValueError("frequency must be one of D, W-SUN, MS, or QS.")
     clean = normalize_price_data(data)
     selected = clean.loc[
-        clean["commodity"].eq(commodity)
-        & clean["market"].eq(market)
-        & clean["unit"].eq(unit)
+        clean["commodity"].eq(commodity) & clean["market"].eq(market) & clean["unit"].eq(unit)
     ]
     if selected.empty:
         raise DataValidationError(
@@ -111,8 +109,8 @@ def detect_price_anomalies(
     else:
         nonzero_deviation = np.abs(changes - centre) > np.finfo(float).eps
         robust_scores = pd.Series(0.0, index=frame.index)
-        robust_scores.loc[nonzero_deviation] = (
-            np.sign(changes.loc[nonzero_deviation] - centre) * (threshold + 1.0)
+        robust_scores.loc[nonzero_deviation] = np.sign(changes.loc[nonzero_deviation] - centre) * (
+            threshold + 1.0
         )
     frame["robust_z_score"] = robust_scores
     frame["is_anomaly"] = frame["robust_z_score"].abs() >= threshold
@@ -129,13 +127,9 @@ def build_market_scorecard(
     if frequency not in _ALLOWED_FREQUENCIES:
         raise ValueError("frequency must be one of D, W-SUN, MS, or QS.")
     clean = normalize_price_data(data)
-    selected = clean.loc[
-        clean["commodity"].eq(commodity) & clean["unit"].eq(unit)
-    ]
+    selected = clean.loc[clean["commodity"].eq(commodity) & clean["unit"].eq(unit)]
     if selected.empty:
-        raise DataValidationError(
-            f"No observations found for {commodity} with price unit {unit}."
-        )
+        raise DataValidationError(f"No observations found for {commodity} with price unit {unit}.")
     rows: list[dict[str, float | int | str]] = []
     for market, market_data in selected.groupby("market", sort=True):
         grouped = market_data.set_index("date")["price"].sort_index().resample(frequency).mean()
@@ -151,9 +145,7 @@ def build_market_scorecard(
                 "period_change_pct": float(changes.iloc[-1]) if not changes.empty else 0.0,
                 "mean_price": float(grouped.mean()),
                 "median_price": float(grouped.median()),
-                "return_volatility_pct": (
-                    float(changes.std(ddof=1)) if len(changes) > 1 else 0.0
-                ),
+                "return_volatility_pct": (float(changes.std(ddof=1)) if len(changes) > 1 else 0.0),
                 "observations": int(len(grouped)),
                 "minimum_price": float(grouped.min()),
                 "maximum_price": float(grouped.max()),

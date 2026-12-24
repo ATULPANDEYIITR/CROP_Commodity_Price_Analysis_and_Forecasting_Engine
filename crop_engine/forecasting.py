@@ -80,9 +80,7 @@ def _fit_holt_damped(values: np.ndarray) -> tuple[float, float, float]:
                     prediction = level + phi * trend
                     one_step.append(prediction)
                     updated_level = alpha * float(observation) + (1 - alpha) * prediction
-                    updated_trend = (
-                        beta * (updated_level - level) + (1 - beta) * phi * trend
-                    )
+                    updated_trend = beta * (updated_level - level) + (1 - beta) * phi * trend
                     level, trend = updated_level, updated_trend
                 score = float(np.mean(np.abs(np.asarray(one_step) - values[1:])))
                 if score < best_score:

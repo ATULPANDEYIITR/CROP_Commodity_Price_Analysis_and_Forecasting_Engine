@@ -91,8 +91,7 @@ def main(argv: list[str] | None = None) -> int:
                 unit=args.unit
                 or str(
                     data.loc[
-                        data["commodity"].eq(args.commodity)
-                        & data["market"].eq(args.market),
+                        data["commodity"].eq(args.commodity) & data["market"].eq(args.market),
                         "unit",
                     ].iloc[0]
                 ),
@@ -118,9 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Model: {result.selected_model} | Observations: {result.observations}")
     print(f"Holdout MAE: {result.metrics['mae']:.2f} | RMSE: {result.metrics['rmse']:.2f}")
     if not result.backtest.empty:
-        chosen = result.backtest.loc[
-            result.backtest["model"].eq(result.selected_model)
-        ].iloc[0]
+        chosen = result.backtest.loc[result.backtest["model"].eq(result.selected_model)].iloc[0]
         print(
             f"Rolling-origin MAE: {chosen['rolling_mae']:.2f} "
             f"| Folds: {int(chosen['folds'])} x {int(chosen['horizon'])}"

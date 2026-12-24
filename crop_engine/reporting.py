@@ -60,13 +60,9 @@ def build_forecast_audit_report(
     run_id = hashlib.sha256(run_payload.encode("utf-8")).hexdigest()[:24]
 
     source_values = (
-        clean["source"].dropna().astype(str).unique().tolist()
-        if "source" in clean.columns
-        else []
+        clean["source"].dropna().astype(str).unique().tolist() if "source" in clean.columns else []
     )
-    is_synthetic = bool(source_values) and all(
-        value == "synthetic_demo" for value in source_values
-    )
+    is_synthetic = bool(source_values) and all(value == "synthetic_demo" for value in source_values)
     return {
         "schema_version": "1.0",
         "run_id": run_id,
