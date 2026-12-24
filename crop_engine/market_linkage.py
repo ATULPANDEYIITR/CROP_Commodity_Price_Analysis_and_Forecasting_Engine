@@ -149,9 +149,7 @@ def build_market_linkage_scorecard(
     rows: list[dict[str, float | int | str]] = []
     for market_a, market_b in combinations(panel.columns.tolist(), 2):
         history = _pair_history(panel, market_a, market_b, window)
-        return_panel = history[
-            ["market_a_return_pct", "market_b_return_pct"]
-        ].copy()
+        return_panel = history[["market_a_return_pct", "market_b_return_pct"]].copy()
         return_panel.columns = [market_a, market_b]
         returns = return_panel.dropna()
         if len(returns) < min_observations:
