@@ -2,35 +2,53 @@
 
 ## 2026-12-24
 
-### Completed
-- Verified repository `ATULPANDEYIITR/CROP_Commodity_Price_Analysis_and_Forecasting_Engine`, default branch `main`, and connected account admin/push permissions.
-- Captured original commit `0c1d40ce9e2121966562cdb084fecc19269c26aa` on branch `backup-before-agent` before modifying `main`.
-- Inventoried the original tree: README, main.py, requirements.txt, .gitignore, empty package initializer, and a placeholder test; no workflows, issues, or pull requests were present.
-- Recorded the baseline limitation: the application only printed an initialization message; requirements were empty and the test asserted `True` unconditionally.
-- Implemented canonical CSV validation, deterministic synthetic demo data, three baseline forecasting methods, chronological holdout metrics, a Streamlit dashboard, and a CLI.
-- Added focused tests, dependency metadata, CI, usage documentation, a release changelog, and project planning files.
-- Local verification: `python -m compileall -q crop_engine app.py main.py` passed; `python -m pytest -q` passed (36 tests).
-- Package wheel build, TOML parsing, CI YAML parsing, and `git diff --check` passed. A common credential-pattern scan found no matches.
-- The environment-wide `pip check` reports an unrelated pre-existing `moviepy` / `pillow` version conflict. `streamlit` and `ruff` are not installed in the isolated runner, and network DNS prevented installing them.
+### Access and preservation
+- Verified the repository is accessible and the connected GitHub account has admin and push permissions. Default branch: `main`.
+- Captured the original starting commit `0c1d40ce9e2121966562cdb084fecc19269c26aa` on the `backup-before-agent` branch before modifying `main`.
+- Confirmed the backup branch still points to the original commit after implementation.
+- Inventoried the original repository: a minimal README, a print-only `main.py`, comment-only requirements, an empty source package, and a placeholder test containing only `assert True`. No existing CI workflow, issue, or pull request was found.
 
-### Decisions and constraints
-- GitHub repository permissions are admin/push. The original commit is preserved on `backup-before-agent`; the integration does not expose a dedicated tag-creation operation.
-- A local `git clone` was attempted but this execution environment could not resolve `github.com`. Therefore the app could not be installed from a fresh remote clone in this environment.
-- GitHub branch-protection metadata could not be read through the connected integration (403). Direct main updates were accepted as fast-forwards; no protection bypass was attempted.
-- No deployment configuration, hosting target, or deployment credentials were present. No live service was provisioned.
-- Demo observations are synthetic and clearly labelled. The implementation does not claim a live market data feed.
+### Implementation completed
+- Replaced the placeholder with a Python package for crop-price CSV normalization, validation, market/commodity/unit selection, resampling, and baseline forecasting.
+- Added deterministic synthetic demonstration records. They are clearly labelled synthetic and are not represented as Agmarknet or live mandi observations.
+- Added seasonal-naive, trend-plus-seasonality, and moving-average baselines with chronological holdout model selection.
+- Added MAE, RMSE, MAPE, sMAPE, and WAPE metrics; duplicate observations and invalid prices/dates/labels are rejected.
+- Missing time buckets are forward-filled from the last known observation only. Interpolation is deliberately avoided to prevent future-value leakage.
+- Added a Streamlit dashboard for CSV upload, crop/market/unit selection, forecast visualization, benchmark comparison, and CSV export.
+- Added a repeatable CLI for CSV-to-forecast workflows.
+- Added input, model, metrics, synthetic-data, CLI, and dashboard smoke tests; package metadata; repository ignore rules; Streamlit settings; CI; project plan; changelog; and full README setup/usage/methodology/deployment/troubleshooting documentation.
+- Added a Python 3.11–3.13 CI matrix. First-party checkout/setup actions were updated to v7 (Node 24 compatible).
+- Added a narrowly scoped Ruff import-order exception for the synthetic-data module after the runner repeatedly classified its simple NumPy/Pandas import block as unsorted.
 
-### Remote commits
-- `14f00d51c498cf654135263195840b735e403411` — `feat(core): implement validated commodity forecasting engine`.
-- `e046e47fe70efb748f2eaf512ebeee3079e08454` — `feat(ui): add Streamlit dashboard and automated quality gates`.
+### Local verification
+- `python -m pytest -q --ignore=tests/test_dashboard.py`: **36 passed**.
+- `python -m compileall -q crop_engine app.py main.py`: passed.
+- CLI smoke test generated a three-period Wheat/Lucknow forecast CSV successfully; output contained a header plus three forecast rows.
+- Package wheel build, TOML parsing, workflow YAML parsing, and `git diff --check` passed during implementation.
+- The dashboard smoke test is present in CI but was not run locally because Streamlit is not installed in this runner.
+- A local `git clone` / fresh-clone verification attempt was blocked because this runner could not resolve `github.com`. GitHub Actions was able to check out the repository in its jobs.
+- Environment-wide `pip check` reports an unrelated pre-existing `moviepy` / `pillow` version conflict; it is not introduced by this project dependency set.
 
-### Verification status
-- Local test suite: 36 passed.
-- GitHub Actions status: pending final remote inspection.
-- Fresh-clone verification: blocked by the execution environment DNS failure.
-- Live deployment: not configured or attempted.
+### GitHub Actions status
+- Earlier runs exposed Ruff import-order and formatting findings. The import-order configuration and formatting diffs have since been committed.
+- Latest run for the formatting commit: [run 51501423722](https://github.com/ATULPANDEYIITR/CROP_Commodity_Price_Analysis_and_Forecasting_Engine/actions/runs/51501423722).
+- Last observed status: **queued**. The current Python 3.11, 3.12, and 3.13 jobs have not reported a final result. Do not treat the CI matrix as passing until that run completes successfully.
+- Previous failures are retained in Actions history; they are not hidden or rewritten.
 
-### Pending
-- Inspect GitHub Actions results across Python 3.11, 3.12, and 3.13 and fix any reported failures.
-- Fresh-clone setup verification requires a network-enabled runner.
-- A release tag requires a tag-capable GitHub operation; none is exposed in the connected integration.
+### Remote commits on main
+1. `14f00d51c498cf654135263195840b735e403411` — `feat(core): implement validated commodity forecasting engine`
+2. `e046e47fe70efb748f2eaf512ebeee3079e08454` — `feat(ui): add Streamlit dashboard and automated quality gates`
+3. `ed462487f18d1acafc301ac0cd896fa1cdf406ed` — `docs: document data contract, operations, and release readiness`
+4. `400535ab8acbc58bde735a4a7800223750bd6e95` — `fix(quality): clear lint and add dashboard smoke coverage`
+5. `33464c91812d2bdab3610274dc4b4d2155197ac0` — `chore(lint): declare third-party import groups`
+6. `ad391d0749b6b85ec2ad6f6c2e821a1c75bd053c` — `ci: upgrade first-party actions to Node 24`
+7. `2506d9305fc434c7a467ede88f0e315c6f8e11a0` — `chore(lint): scope import-order exception to demo data`
+8. `ef9cff905e275f65a7490cf5118d6cd44685d5ed` — `style: apply Ruff formatting to application and tests`
+
+### Constraints and pending work
+- The GitHub integration does not expose a tag/release creation operation. The starting point is preserved by a backup branch; no release tag is claimed.
+- Branch-protection metadata was not readable through the integration (HTTP 403). Fast-forward pushes were accepted with expected-head checks; no force push or protection bypass was used.
+- No deployment target, hosting configuration, or deployment credentials were present. No public host or paid cloud resource was created; consequently, no live URL exists.
+- Await the current Actions matrix result. If it fails, inspect the exact job logs, fix the reported cause, and push a follow-up commit.
+- Complete a README-only fresh-clone install/run on a network-enabled runner.
+- Create a release tag only through an authorized tag-capable GitHub operation.
