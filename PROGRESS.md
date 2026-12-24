@@ -75,7 +75,7 @@
 - The GitHub integration does not expose a tag/release creation operation. The starting point is preserved by a backup branch; no release tag is claimed.
 - Branch-protection metadata was not readable through the integration (HTTP 403). Fast-forward pushes were accepted with expected-head checks; no force push or protection bypass was used.
 - No deployment target, hosting configuration, or deployment credentials were present. No public host or paid cloud resource was created; consequently, no live URL exists.
-- Await the current Actions matrix result. If it fails, inspect the exact job logs, fix the reported cause, and push a follow-up commit.
+- The Python 3.11–3.13 GitHub Actions matrix for the current implementation passed; see the verified run recorded below.
 - Complete a README-only fresh-clone install/run on a network-enabled runner.
 - Create a release tag only through an authorized tag-capable GitHub operation.
 
@@ -92,3 +92,16 @@
 - Full repository pytest, Ruff lint/format, and Streamlit AppTest could not be executed in this container: Ruff and Streamlit are not installed, and package installation / GitHub DNS access is unavailable. GitHub Actions remains the authoritative integration check.
 - The previously observed CI run 51503604884 was still queued on the prior commit. This update triggers fresh CI for the 1.3.0 commit; no CI pass is claimed until its jobs complete.
 - No live market-data API, data-source authentication, database, hosted deployment, or release tag has been added.
+
+
+### CI verification and latest main state (2026-12-24)
+- Verified current implementation commit: 192a11e014e54691289a3a2549015463ca797399.
+- GitHub Actions run 51506877793 completed successfully for Python 3.11, 3.12, and 3.13.
+- Each Python version reported 67 passed tests. Ruff lint, Ruff formatting, and compileall passed on all three jobs.
+- The passing dashboard tests cover the root Streamlit app and the new Advanced Decision Intelligence Lab page.
+- Fixed the dashboard smoke test to resolve app.py relative to the repository root, not tests/app.py.
+- Applied Ruff formatting to the 1.2.0 application modules and new 1.3.0 modules/tests; corrected the UTC import and preserved missing-period gaps in market lead/lag analysis.
+- Latest main commit: 192a11e014e54691289a3a2549015463ca797399.
+- Preservation branch backup-before-agent remains at the exact starter commit 0c1d40ce9e2121966562cdb084fecc19269c26aa.
+- The container itself still cannot resolve github.com for direct local cloning; the successful Actions checkout and test matrix provide remote fresh-checkout validation for the committed tree.
+- Remaining operational limitations: no live Agmarknet connector, no authenticated data ingestion, no hosted deployment/URL, and no release tag.
