@@ -1,3 +1,19 @@
+## 1.3.0 (unreleased) - 2026-12-24
+
+### Added
+- Pairwise market-linkage scorecards for a single commodity and identical price unit.
+- Shared-observation alignment, price and return correlation, rolling return correlation, relative price spreads, and exploratory lead/lag screening.
+- A separate Streamlit decision-intelligence page with market-pair charts and forecast scenario controls.
+- A deterministic scenario simulator with one-time, persistent, ramp, and decay percentage-shock profiles.
+- CLI scenario export through --scenario-pct, --scenario-profile, and --scenario-output.
+- Regression tests for market pair alignment, lead/lag direction, scenario profiles, input validation, and CLI export.
+
+### Notes
+- Lead/lag correlations are exploratory descriptive statistics, not causal transmission estimates.
+- Relative market spreads are not arbitrage signals; transport, quality, tax, timing, and transaction costs are not modelled.
+- Scenario shocks are independent percentage adjustments to baseline forecast values, not compounded economic or supply-demand simulations.
+- No live market-data connector or external source validation is introduced.
+
 # Changelog
 
 ## 1.2.0 (unreleased) - 2026-12-24

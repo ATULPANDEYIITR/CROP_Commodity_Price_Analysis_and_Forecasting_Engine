@@ -191,3 +191,58 @@ No hosting provider, domain, cloud resource, or paid deployment was provisioned 
 ## Scope and limitations
 
 This repository delivers an advanced, validated baseline analytics and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.
+
+
+## Advanced decision intelligence lab (1.3.0)
+
+The Streamlit multipage navigation now includes the Advanced Decision Intelligence Lab in pages/1_Advanced_Decision_Lab.py. It adds two workspaces without changing the five core dashboards:
+
+### Market linkage
+
+- Build pairwise comparisons for one commodity and one identical unit.
+- Align only periods where both markets have observed prices. Missing market periods are not forward-filled for linkage calculations.
+- Review price-level correlation, percentage-return correlation, rolling return correlation, latest relative price spread, and exploratory lead/lag correlation.
+- Positive lead/lag values mean Market A returns have their strongest correlation with later Market B returns. Negative values indicate the reverse.
+- Export the full pairwise linkage scorecard and inspect a selected pair's common history.
+
+The relative spread is calculated as (Market A price / Market B price - 1) × 100. Correlation and lead/lag values describe co-movement only. They do not establish causality, price transmission, collusion, or arbitrage opportunities. A usable trade comparison would also require verified quality, location, arrival timing, transport, taxes, fees, and transaction costs.
+
+### Scenario stress testing
+
+The simulator applies a user-defined percentage shock to a baseline forecast using one of four paths:
+
+| Profile | Application |
+| --- | --- |
+| one_time | Applies the shock only to the first forecast period. |
+| persistent | Applies the same percentage adjustment to every forecast period. |
+| ramp | Increases the shock linearly from zero to the requested percentage. |
+| decay | Reduces the shock linearly from the requested percentage to zero. |
+
+The calculation is non-compounding: each adjusted value is baseline forecast × (1 + applied shock / 100). The output preserves baseline values, applied shock percentages, adjusted prices, and absolute deltas. The Python API accepts shocks from -90% to +300%; the interactive page uses a narrower control range.
+
+Run a scenario export from the CLI:
+
+~~~bash
+python main.py --commodity Wheat --market Lucknow --horizon 6 --scenario-pct 15 --scenario-profile persistent --scenario-output output/wheat_lucknow_scenario.csv
+~~~
+
+The scenario simulator is a sensitivity tool, not a structural supply-demand model. It does not infer policy effects, crop arrivals, weather impact, elasticity, causal transmission, likelihood, or calibrated uncertainty. Its outputs should be treated as explicit what-if assumptions.
+
+### Python API
+
+~~~python
+from crop_engine import build_market_linkage_scorecard, simulate_price_scenarios
+
+linkages = build_market_linkage_scorecard(
+    prices,
+    commodity="Wheat",
+    unit="INR/quintal",
+    frequency="MS",
+)
+scenario_paths = simulate_price_scenarios(
+    result.forecast,
+    {"Supply interruption": {"shock_pct": 15, "profile": "decay"}},
+)
+~~~
+
+No additional third-party packages are required for these features.

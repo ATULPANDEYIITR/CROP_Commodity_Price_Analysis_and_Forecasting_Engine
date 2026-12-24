@@ -14,6 +14,9 @@
 - [x] Add descriptive price analytics, robust return anomaly flags, and same-unit market scorecards.
 - [x] Expose analytics through five dashboard workspaces and CLI controls.
 - [x] Generate privacy-conscious JSON forecast audit reports with deterministic run IDs and dataset fingerprints.
+- [x] Add pairwise same-commodity/same-unit market linkage, rolling return correlations, relative spreads, and exploratory lead/lag diagnostics.
+- [x] Add deterministic one-time, persistent, ramp, and decay price-shock scenarios with dashboard and CLI exports.
+- [x] Add a dedicated multipage decision-intelligence workspace and regression tests for the new analytics.
 - [x] Add tests for data validation, metrics, models, backtesting, analytics, CLI, and dashboard rendering.
 - [x] Add CI for linting, formatting, tests, and compilation on Python 3.11–3.13.
 - [x] Document setup, data contract, methodology, configuration, deployment, and limitations.
@@ -29,6 +32,7 @@
 4. **M4 — Advanced model evaluation:** Holt damped trend, expanding-window rolling backtests, and empirical residual bands. Implemented.
 5. **M5 — Market intelligence:** return volatility, drawdown, robust anomaly review, and comparable market scorecards. Implemented.
 6. **M6 — Engineering quality and release:** regression coverage, CI, documentation, and fresh-clone verification. Advanced tests, JSON audit reports, and docs added; remote CI result pending.
+7. **M7 — Market linkage and scenario stress testing:** pairwise market co-movement, lead/lag screening, transparent price-shock paths, dashboard and CLI exports. Implemented; remote CI verification pending.
 
 ## Methodological decisions
 
@@ -37,6 +41,8 @@
 - The final chronological holdout is retained separately for reported holdout diagnostics and empirical residual bands.
 - Empirical bands are not guaranteed prediction intervals under serial dependence or structural market changes.
 - Anomaly flags identify unusual period returns for review; they do not establish data error, fraud, or causation.
-- Cross-market comparisons require the same commodity and price unit and display the latest date for each market.
+- Cross-market scorecards and pairwise linkage require the same commodity and price unit. Pairwise linkage uses only dates observed in both markets; it does not forward-fill gaps.
+- Lead/lag correlations are descriptive screens and do not establish causal price transmission.
+- Scenario shocks are independent percentage adjustments to baseline forecast values and do not represent estimated supply-demand elasticities or shock probabilities.
 - Synthetic demonstration values are explicitly labeled and never represented as live observations.
 - No live data feed, external API, database, paid service, or hosting target is assumed.

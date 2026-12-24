@@ -78,3 +78,17 @@
 - Await the current Actions matrix result. If it fails, inspect the exact job logs, fix the reported cause, and push a follow-up commit.
 - Complete a README-only fresh-clone install/run on a network-enabled runner.
 - Create a release tag only through an authorized tag-capable GitHub operation.
+
+
+### Continued advanced development (2026-12-24)
+- Added pairwise market-linkage diagnostics for the same commodity and price unit: shared-period alignment, price/return correlation, rolling return correlation, relative spread, and exploratory lead/lag correlation.
+- Added build_market_pair_history and build_market_linkage_scorecard to the public Python API. Missing pairwise observations are excluded rather than forward-filled; period returns require consecutive common observations.
+- Added a dedicated Streamlit multipage decision lab for pairwise market charts, lead/lag summaries, relative spreads, and downloadable linkage scorecards.
+- Added a deterministic scenario engine with one-time, persistent, linearly ramped, and linearly decaying price shocks. Every output row retains the base forecast, applied shock, adjusted forecast, and delta.
+- Added CLI scenario path export with --scenario-pct, --scenario-profile, and --scenario-output.
+- Updated package metadata to 1.3.0 and extended README, changelog, and project plan.
+- Fixed the existing CLI test's missing json import and added CLI scenario-export coverage.
+- Isolated local validation for the new analytics/scenario modules: 13 tests passed; Python compilation for the new engine modules, tests, and page passed. The isolated harness used a lightweight normalization stub; it is not a full-repository test run.
+- Full repository pytest, Ruff lint/format, and Streamlit AppTest could not be executed in this container: Ruff and Streamlit are not installed, and package installation / GitHub DNS access is unavailable. GitHub Actions remains the authoritative integration check.
+- The previously observed CI run 51503604884 was still queued on the prior commit. This update triggers fresh CI for the 1.3.0 commit; no CI pass is claimed until its jobs complete.
+- No live market-data API, data-source authentication, database, hosted deployment, or release tag has been added.
