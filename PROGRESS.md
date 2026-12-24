@@ -31,9 +31,9 @@
 
 ### GitHub Actions status
 - Earlier runs exposed Ruff import-order and formatting findings. The import-order configuration and formatting diffs have since been committed.
-- Latest run for the formatting commit: [run 51501423722](https://github.com/ATULPANDEYIITR/CROP_Commodity_Price_Analysis_and_Forecasting_Engine/actions/runs/51501423722).
-- Last observed status: **queued**. The current Python 3.11, 3.12, and 3.13 jobs have not reported a final result. Do not treat the CI matrix as passing until that run completes successfully.
-- Previous failures are retained in Actions history; they are not hidden or rewritten.
+- The formatting commit's run was superseded by the following documentation push while queued. GitHub has created a fresh Python 3.11–3.13 matrix for the current `main` head.
+- Last observed status: **pending / jobs queued**. No final pass/fail result is available yet. Do not treat the CI matrix as passing until the current run completes successfully.
+- Previous failures and canceled runs are retained in Actions history; they are not hidden or rewritten.
 
 ### Remote commits on main
 1. `14f00d51c498cf654135263195840b735e403411` — `feat(core): implement validated commodity forecasting engine`
@@ -44,6 +44,7 @@
 6. `ad391d0749b6b85ec2ad6f6c2e821a1c75bd053c` — `ci: upgrade first-party actions to Node 24`
 7. `2506d9305fc434c7a467ede88f0e315c6f8e11a0` — `chore(lint): scope import-order exception to demo data`
 8. `ef9cff905e275f65a7490cf5118d6cd44685d5ed` — `style: apply Ruff formatting to application and tests`
+9. `b7a6a5358e46bac5bd6c9f8adc713fa83aa1b1d0` — `docs: record final implementation status and constraints`
 
 ### Constraints and pending work
 - The GitHub integration does not expose a tag/release creation operation. The starting point is preserved by a backup branch; no release tag is claimed.
