@@ -89,9 +89,15 @@ def test_rejects_unsupported_frequency() -> None:
 
 def test_service_selects_one_market_and_unit() -> None:
     result = run_forecast(
-        generate_demo_data(), "Wheat", "Lucknow", unit="INR/quintal", horizon=2
+        generate_demo_data(),
+        "Wheat",
+        "Lucknow",
+        unit="INR/quintal",
+        horizon=2,
+        interval_coverage=0.9,
     )
     assert len(result.forecast) == 2
+    assert result.interval_coverage == 0.9
 
 
 def test_future_dates_follow_requested_frequency() -> None:

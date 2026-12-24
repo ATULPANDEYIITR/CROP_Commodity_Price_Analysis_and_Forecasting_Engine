@@ -8,6 +8,17 @@
 - Confirmed the backup branch still points to the original commit after implementation.
 - Inventoried the original repository: a minimal README, a print-only `main.py`, comment-only requirements, an empty source package, and a placeholder test containing only `assert True`. No existing CI workflow, issue, or pull request was found.
 
+### Advanced development (2026-12-24)
+- Added Holt damped-trend forecasting with a deterministic grid over smoothing and damping parameters.
+- Added expanding-window, non-overlapping rolling-origin backtesting for all four baseline models. Auto selection now uses pooled rolling MAE when enough history exists and documents a chronological-holdout fallback for shorter series.
+- Replaced the RMSE multiplier band with an empirical finite-sample rank of absolute final-holdout residuals; dashboard and CLI expose 80%, 90%, and 95% nominal coverage.
+- Added price momentum, moving-average, return-volatility, coefficient-of-variation, and drawdown analytics.
+- Added modified robust z-score flags for unusual period returns and same-commodity/same-unit market scorecards with market-specific latest dates.
+- Rebuilt the dashboard into executive overview, forecast lab, rolling backtesting, market intelligence, and data quality workspaces.
+- Extended the shared service and CLI with interval-coverage configuration and rolling evaluation summaries.
+- Added advanced forecasting and analytics tests and raised the package version to 1.1.0.
+- Remote CI for the previous baseline was failing at Ruff formatting in `app.py`; lint had passed. The advanced commit now triggers new checks; final CI result is pending.
+
 ### Implementation completed
 - Replaced the placeholder with a Python package for crop-price CSV normalization, validation, market/commodity/unit selection, resampling, and baseline forecasting.
 - Added deterministic synthetic demonstration records. They are clearly labelled synthetic and are not represented as Agmarknet or live mandi observations.
@@ -34,6 +45,10 @@
 - The formatting commit's run was superseded by the following documentation push while queued. GitHub has created a fresh Python 3.11–3.13 matrix for the current `main` head.
 - Last observed status: **pending / jobs queued**. No final pass/fail result is available yet. Do not treat the CI matrix as passing until the current run completes successfully.
 - Previous failures and canceled runs are retained in Actions history; they are not hidden or rewritten.
+
+### Advanced remote commits on main
+- `25854aefd4da0e7d3e389fb71854dcddf947d6a6` — `feat(analytics): add rolling backtests and market intelligence`
+- `d7e276b0a9e86ce33c858ebf2d4619c17a75fa9c` — `feat(ui): expose advanced forecasting and intelligence workspaces`
 
 ### Remote commits on main
 1. `14f00d51c498cf654135263195840b735e403411` — `feat(core): implement validated commodity forecasting engine`

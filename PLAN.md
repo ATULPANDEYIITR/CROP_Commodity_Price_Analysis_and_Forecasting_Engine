@@ -7,29 +7,35 @@
 - [x] Define a canonical price schema and explicit validation failures.
 - [x] Support common crop / mandi CSV column aliases and optional price units.
 - [x] Provide deterministic synthetic demo data with an explicit synthetic-data warning.
-- [x] Implement interpretable baseline forecasts and chronological holdout evaluation.
-- [x] Expose the analysis through a Streamlit dashboard and a CLI.
-- [x] Add tests for valid data, invalid data, model behavior, metrics, CLI output, and dashboard rendering.
+- [x] Implement seasonal-naive, trend-seasonal, damped-trend, and moving-average models.
+- [x] Implement expanding-window rolling-origin backtesting with non-overlapping test blocks.
+- [x] Select Auto models using pooled rolling-origin MAE, with a documented short-history fallback.
+- [x] Produce empirical holdout-residual bands with configurable 80%, 90%, and 95% coverage ranks.
+- [x] Add descriptive price analytics, robust return anomaly flags, and same-unit market scorecards.
+- [x] Expose analytics through five dashboard workspaces and CLI controls.
+- [x] Add tests for data validation, metrics, models, backtesting, analytics, CLI, and dashboard rendering.
 - [x] Add CI for linting, formatting, tests, and compilation on Python 3.11–3.13.
-- [x] Document setup, input schema, usage, forecasting methodology, configuration, deployment, and troubleshooting.
-- [x] Prepare Streamlit-compatible deployment instructions without provisioning paid infrastructure.
-- [ ] Confirm the latest GitHub Actions run passes all Python versions; run 51501423722 is queued.
-- [ ] Complete a README-only fresh-clone install / run on a network-enabled runner; local clone was blocked by DNS resolution.
+- [x] Document setup, data contract, methodology, configuration, deployment, and limitations.
+- [ ] Confirm the latest GitHub Actions matrix passes after the advanced release.
+- [ ] Complete README-only fresh-clone install / run verification on a network-enabled runner.
 - [ ] Create a release tag when a tag-capable GitHub operation is available.
 
 ## Prioritized milestones
 
-1. **M1 — Baseline and preservation:** verify access, capture the starting point, and inventory source and workflows. Completed.
-2. **M2 — Core engine:** input normalization, validation, metrics, forecasting, synthetic data, and CLI. Completed.
-3. **M3 — Product interface:** dashboard, forecast exploration, comparison, and export. Completed.
-4. **M4 — Engineering quality:** tests, dependency metadata, lint configuration, and CI. Implemented; final remote CI result pending.
-5. **M5 — Documentation and release readiness:** README, changelog, plan, progress log, configuration example, and deployment guidance. Completed; formal release tag is blocked by the available GitHub integration.
+1. **M1 — Baseline and preservation:** access, backup branch, and source inventory. Completed.
+2. **M2 — Validated core engine:** input normalization, forecast metrics, initial baselines, and CLI. Completed.
+3. **M3 — Product interface:** responsive dashboard, forecasts, comparison, and CSV exports. Completed.
+4. **M4 — Advanced model evaluation:** Holt damped trend, expanding-window rolling backtests, and empirical residual bands. Implemented.
+5. **M5 — Market intelligence:** return volatility, drawdown, robust anomaly review, and comparable market scorecards. Implemented.
+6. **M6 — Engineering quality and release:** regression coverage, CI, documentation, and fresh-clone verification. Advanced tests and docs added; remote CI result pending.
 
-## Decisions
+## Methodological decisions
 
-- The project remains Python-first because the starter repository contained only a minimal Python entry point and no existing frontend or service framework.
-- Streamlit provides the analytical interface without introducing an unrelated frontend stack.
-- Forecasting is baseline-first and interpretable. The engine does not claim live prices or calibrated prediction intervals.
-- Duplicate observation keys are rejected instead of silently averaged. Units are never automatically converted.
-- Synthetic demo data is labelled explicitly and is not used as evidence of market conditions.
-- No live data connector, external API, database, paid service, or hosting target is invented.
+- Forecast one commodity, market, and price unit at a time. Units are never automatically converted.
+- Auto selection uses pooled rolling-origin MAE across sequential non-overlapping test blocks when sufficient history exists; short histories use a chronological holdout fallback.
+- The final chronological holdout is retained separately for reported holdout diagnostics and empirical residual bands.
+- Empirical bands are not guaranteed prediction intervals under serial dependence or structural market changes.
+- Anomaly flags identify unusual period returns for review; they do not establish data error, fraud, or causation.
+- Cross-market comparisons require the same commodity and price unit and display the latest date for each market.
+- Synthetic demonstration values are explicitly labeled and never represented as live observations.
+- No live data feed, external API, database, paid service, or hosting target is assumed.

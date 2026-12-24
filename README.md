@@ -10,10 +10,14 @@ A Python application for validating crop-price observations, exploring market hi
 - Validate dates, labels, positive finite prices, units, and duplicate observations.
 - Select a single crop, market, and price unit for each forecast.
 - Aggregate observations to daily, weekly, monthly, or quarterly frequency.
-- Compare seasonal-naive, trend-plus-seasonality, and moving-average baselines.
-- Select the best baseline by chronological holdout MAE without shuffling.
-- Report MAE, RMSE, MAPE, sMAPE, and WAPE.
-- Explore history and forecasts in a responsive dashboard and download forecast CSVs.
+- Compare seasonal-naive, trend-plus-seasonality, Holt damped-trend, and moving-average baselines.
+- Select the best baseline using expanding-window rolling-origin MAE without shuffling.
+- Evaluate models across sequential, non-overlapping test folds and retain fold-to-fold error dispersion.
+- Report holdout and pooled rolling-origin MAE, RMSE, MAPE, sMAPE, and WAPE.
+- Build price momentum, moving-average, return-volatility, coefficient-of-variation, and drawdown diagnostics.
+- Flag unusual period returns with a modified robust z-score for analyst review.
+- Compare same-commodity, same-unit market scorecards.
+- Choose empirical residual-band coverage (80%, 90%, or 95%) and download forecasts and market scorecards.
 - Run repeatable forecasts from scripts or the command line.
 
 ## Quick start
@@ -64,9 +68,10 @@ Validation rules:
 ## Dashboard workflow
 
 1. Choose the deterministic synthetic sample or upload a CSV.
-2. Select the crop, mandi, unit, aggregation frequency, forecast horizon, and forecasting approach.
-3. Review the latest observation, history coverage, holdout MAE, price history, forecast, and model benchmark.
-4. Export the forecast table as CSV.
+2. Select the crop, mandi, unit, aggregation frequency, forecast horizon, model, and empirical residual-band coverage.
+3. Review the executive overview, risk indicators, forecast lab, holdout diagnostics, and model benchmark.
+4. Inspect expanding-window rolling backtests, cross-market scorecards, and robust anomaly flags.
+5. Export forecasts and market scorecards as CSV.
 
 The dashboard labels synthetic data explicitly. The chart's forecast band is an indicative residual-based range, not a calibrated probabilistic interval.
 
@@ -75,28 +80,33 @@ The dashboard labels synthetic data explicitly. The chart's forecast band is an 
 Forecast the built-in sample:
 
 ```bash
-python main.py --commodity Wheat --market Lucknow --horizon 6 --frequency MS --model Auto --output forecast.csv
+python main.py --commodity Wheat --market Lucknow --horizon 6 --frequency MS --model Auto --interval-coverage 0.9 --output forecast.csv
 ```
 
 Forecast an uploaded CSV:
 
 ```bash
-python main.py --input path/to/prices.csv --commodity Wheat --market Lucknow --unit INR/quintal --horizon 6 --frequency MS --model Auto --output output/wheat_lucknow.csv
+python main.py --input path/to/prices.csv --commodity Wheat --market Lucknow --unit INR/quintal --horizon 6 --frequency MS --model Auto --interval-coverage 0.9 --output output/wheat_lucknow.csv
 ```
 
-The CLI creates output directories when required. Supported frequencies are `D`, `W-SUN`, `MS`, and `QS`. Supported models are `Auto`, `Seasonal naive`, `Trend + seasonality`, and `Moving average`. Run `python main.py --help` for the complete options list.
+The CLI creates output directories when required. Supported frequencies are `D`, `W-SUN`, `MS`, and `QS`. Supported models are `Auto`, `Seasonal naive`, `Trend + seasonality`, `Holt damped trend`, and `Moving average`. The `--interval-coverage` option accepts `0.8`, `0.9`, or `0.95`. Run `python main.py --help` for the complete options list.
 
 ## Forecasting methodology
 
-The engine uses three interpretable baselines:
+The engine uses four interpretable baselines:
 
 1. **Seasonal naive:** repeats the latest available seasonal cycle, or the available history when shorter than a full cycle.
 2. **Trend + seasonality:** fits a least-squares trend with a small Fourier seasonal basis.
-3. **Moving average:** carries forward the mean of a recent observation window.
+3. **Holt damped trend:** tunes a compact grid of level, trend, and damping parameters using one-step-ahead training errors, then extends the damped trend.
+4. **Moving average:** carries forward the mean of a recent observation window.
 
-Auto mode reserves the final chronological portion of the aggregated series as a holdout, evaluates candidates without shuffling, and selects the lowest-MAE model. It then refits that model on all available observations. Empty resample periods are forward-filled from the last known price only; interpolation is avoided because it can use future observations and leak information into the training history.
+**Auto selection** uses expanding-window rolling-origin evaluation when enough history exists. Each fold trains only on observations before its non-overlapping test block. The engine pools out-of-sample predictions across folds and selects the lowest rolling MAE. For short histories, it explicitly falls back to the final chronological holdout. The chosen model is refit on all available observations for the production forecast.
 
-MAE and RMSE use the selected price unit. MAPE, sMAPE, and WAPE are percentages. The forecast lower and upper bounds are a simple holdout-residual RMSE range, not a statistical prediction interval. This release does not model policy shocks, weather, arrivals, stock levels, transport costs, interventions, or market microstructure.
+**Uncertainty:** the lower and upper forecast bounds use a finite-sample rank of absolute errors from the final chronological holdout. The dashboard and CLI support 80%, 90%, and 95% nominal residual bands. This is an empirical residual aid, not a guaranteed prediction interval under serial dependence, structural breaks, or market regime changes.
+
+**Market intelligence:** price analytics include period momentum, moving averages, return volatility, coefficient of variation, and peak-to-trough drawdown. Anomaly review applies a modified robust z-score to percentage returns. Cross-market scorecards compare markets only for the same commodity and price unit; their latest observation dates can differ, so check coverage before interpreting rankings.
+
+MAE and RMSE use the selected price unit. MAPE, sMAPE, and WAPE are percentages. Missing resample periods are forward-filled from the last known price only; interpolation is avoided because it can use future observations and leak information into the training history. This release does not model policy shocks, weather, arrivals, stock levels, transport costs, interventions, or market microstructure.
 
 ## Architecture
 
@@ -108,7 +118,8 @@ crop_engine.service
       |
       +--> crop_engine.data         CSV loading, canonicalization, validation
       +--> crop_engine.forecasting  resampling, model selection, forecast output
-      +--> crop_engine.metrics      chronological holdout metrics
+      +--> crop_engine.metrics      holdout and rolling evaluation metrics
+      +--> crop_engine.analytics    price risk, anomaly, and market scorecards
       +--> crop_engine.sample_data  deterministic synthetic demo generator
 ```
 
@@ -167,4 +178,4 @@ No hosting provider, domain, cloud resource, or paid deployment was provisioned 
 
 ## Scope and limitations
 
-This repository delivers a validated baseline analysis and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.
+This repository delivers an advanced, validated baseline analytics and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.

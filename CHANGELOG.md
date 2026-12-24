@@ -1,19 +1,20 @@
 # Changelog
 
-## 1.0.0 (unreleased) — 2026-12-24
+## 1.1.0 - 2026-12-24
 
 ### Added
-- Validated CSV ingestion with common Agmarknet-style column aliases and explicit unit handling.
-- Deterministic synthetic demo dataset for crops and Indian markets.
-- Seasonal-naive, trend-plus-seasonality, and moving-average forecasting baselines.
-- Chronological holdout model selection and MAE, RMSE, MAPE, sMAPE, and WAPE reporting.
-- Streamlit dashboard with data upload, filters, forecast visualization, benchmark comparison, and CSV export.
-- CLI for repeatable CSV-to-forecast workflows.
-- Unit, CLI, and dashboard smoke tests; Python package metadata; and GitHub Actions CI.
-- Setup, data contract, methodology, deployment, troubleshooting, and limitations documentation.
+- Holt damped-trend forecasting with a compact deterministic smoothing-parameter grid.
+- Expanding-window rolling-origin backtesting over non-overlapping test folds.
+- Automatic model selection using pooled rolling-origin MAE, with a short-history chronological-holdout fallback.
+- Empirical absolute-holdout-residual bands with configurable 80%, 90%, and 95% coverage ranks.
+- Price analytics for momentum, moving averages, return volatility, coefficient of variation, and drawdown.
+- Modified robust z-score anomaly review over period returns.
+- Same-commodity, same-unit cross-market scorecards.
+- Five dashboard workspaces: executive overview, forecast lab, rolling backtesting, market intelligence, and data quality.
+- CLI interval-coverage control and rolling-origin evaluation summary.
 
 ### Notes
-- Demo data is synthetic and is not a live mandi feed.
-- The latest GitHub Actions matrix is queued; see `PROGRESS.md` for current verification status.
-- No hosting provider or paid service was provisioned.
-- No Git release tag has been created.
+- Empirical residual bands are not guaranteed prediction intervals under structural change or serial dependence.
+- Anomaly flags are review indicators, not conclusions about data quality or causation.
+- Demo data remains synthetic and is not a live mandi feed.
+- CI and deployment status remain separately recorded in `PROGRESS.md`.
