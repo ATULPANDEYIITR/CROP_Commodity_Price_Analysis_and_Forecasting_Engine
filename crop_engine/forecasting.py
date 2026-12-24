@@ -67,9 +67,7 @@ def _predict(values: np.ndarray, horizon: int, model: str, period: int) -> np.nd
         # Limit seasonal degrees of freedom when the training window is short.
         harmonics = min(3, (period - 1) // 2, max(0, (values.size - 3) // 2))
         train_x = _feature_matrix(np.arange(values.size), period, harmonics)
-        future_x = _feature_matrix(
-            np.arange(values.size, values.size + horizon), period, harmonics
-        )
+        future_x = _feature_matrix(np.arange(values.size, values.size + horizon), period, harmonics)
         coefficients, *_ = np.linalg.lstsq(train_x, values.astype(float), rcond=None)
         prediction = future_x @ coefficients
     else:
@@ -141,12 +139,11 @@ def forecast_prices(
         selected_key, selected_metrics, selected_predictions = next(
             item for item in candidate_results if item[0] == selected_key
         )
-    comparison = pd.DataFrame(
-        [
-            {"model": key, **metrics}
-            for key, metrics, _prediction in candidate_results
-        ]
-    ).sort_values("mae", kind="stable").reset_index(drop=True)
+    comparison = (
+        pd.DataFrame([{"model": key, **metrics} for key, metrics, _prediction in candidate_results])
+        .sort_values("mae", kind="stable")
+        .reset_index(drop=True)
+    )
     selected_name = next(name for name, key in _MODEL_KEYS.items() if key == selected_key)
 
     final_prediction = _predict(values, horizon, selected_key, period)

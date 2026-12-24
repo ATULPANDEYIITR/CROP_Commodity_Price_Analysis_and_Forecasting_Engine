@@ -21,10 +21,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--unit", help="Price unit (required when a series has multiple units).")
     parser.add_argument("--horizon", type=int, default=6, help="Forecast periods (1-36).")
     parser.add_argument(
-        "--frequency", choices=("D", "W-SUN", "MS", "QS"), default="MS", help="Aggregation frequency."
+        "--frequency",
+        choices=("D", "W-SUN", "MS", "QS"),
+        default="MS",
+        help="Aggregation frequency.",
     )
     parser.add_argument("--model", choices=MODEL_NAMES, default="Auto", help="Forecast model.")
-    parser.add_argument("--output", type=Path, default=Path("forecast.csv"), help="Forecast CSV path.")
+    parser.add_argument(
+        "--output", type=Path, default=Path("forecast.csv"), help="Forecast CSV path."
+    )
     return parser
 
 

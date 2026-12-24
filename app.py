@@ -86,14 +86,12 @@ with st.sidebar:
     )
     market = st.selectbox("Market / mandi", market_options)
     unit_options = sorted(
-        prices.loc[
-            prices["commodity"].eq(commodity) & prices["market"].eq(market), "unit"
-        ].unique().tolist()
+        prices.loc[prices["commodity"].eq(commodity) & prices["market"].eq(market), "unit"]
+        .unique()
+        .tolist()
     )
     unit = st.selectbox("Price unit", unit_options)
-    frequency_label = st.selectbox(
-        "Analysis frequency", ("Monthly", "Weekly", "Daily"), index=0
-    )
+    frequency_label = st.selectbox("Analysis frequency", ("Monthly", "Weekly", "Daily"), index=0)
     frequency = {"Monthly": "MS", "Weekly": "W-SUN", "Daily": "D"}[frequency_label]
     horizon = st.slider("Forecast horizon", min_value=1, max_value=24, value=6)
     model = st.selectbox(

@@ -10,9 +10,9 @@ from crop_engine.service import run_forecast
 
 def wheat_lucknow() -> pd.DataFrame:
     data = generate_demo_data()
-    return data.loc[
-        data["commodity"].eq("Wheat") & data["market"].eq("Lucknow")
-    ].reset_index(drop=True)
+    return data.loc[data["commodity"].eq("Wheat") & data["market"].eq("Lucknow")].reset_index(
+        drop=True
+    )
 
 
 def test_auto_forecast_returns_requested_horizon_and_finite_values() -> None:
@@ -57,9 +57,7 @@ def test_rejects_unsupported_frequency() -> None:
 
 
 def test_service_selects_one_market_and_unit() -> None:
-    result = run_forecast(
-        generate_demo_data(), "Wheat", "Lucknow", unit="INR/quintal", horizon=2
-    )
+    result = run_forecast(generate_demo_data(), "Wheat", "Lucknow", unit="INR/quintal", horizon=2)
     assert len(result.forecast) == 2
 
 
