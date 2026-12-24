@@ -7,8 +7,8 @@ from pathlib import Path
 
 from crop_engine.data import DataValidationError, read_price_csv
 from crop_engine.forecasting import MODEL_NAMES
-from crop_engine.sample_data import generate_demo_data
 from crop_engine.reporting import build_forecast_audit_report, write_forecast_audit_report
+from crop_engine.sample_data import generate_demo_data
 from crop_engine.service import run_forecast
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (unreleased) - 2026-12-24
+
+### Added
+- Privacy-conscious JSON forecast audit reports with deterministic run IDs and SHA-256 normalized-dataset fingerprints.
+- Audit evidence for configuration, source labels, holdout metrics, rolling-origin folds, validation predictions, forecasts, and warnings.
+- Dashboard audit-report download and CLI `--report-json` output.
+- Audit report tests for stable run IDs, changed-input fingerprints, and atomic JSON output.
+
+### Notes
+- Audit reports exclude original uploaded rows and do not establish source authenticity.
+- No Git release tag or hosted deployment has been created.
+
 ## 1.1.0 - 2026-12-24
 
 ### Added
@@ -17,4 +29,11 @@
 - Empirical residual bands are not guaranteed prediction intervals under structural change or serial dependence.
 - Anomaly flags are review indicators, not conclusions about data quality or causation.
 - Demo data remains synthetic and is not a live mandi feed.
-- CI and deployment status remain separately recorded in `PROGRESS.md`.
+
+## 1.0.0 - 2026-12-24
+
+### Added
+- Validated CSV ingestion with common crop-market column aliases and explicit unit handling.
+- Deterministic synthetic demo data, baseline forecasting, chronological holdout metrics, and a CLI.
+- Streamlit dashboard, Python package metadata, tests, and GitHub Actions CI.
+- Setup, data-contract, methodology, deployment, and troubleshooting documentation.

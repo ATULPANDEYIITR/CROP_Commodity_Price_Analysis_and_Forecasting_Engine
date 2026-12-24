@@ -77,10 +77,10 @@ The dashboard labels synthetic data explicitly. The chart's forecast band is an 
 
 ## Command-line usage
 
-Forecast the built-in sample:
+Forecast the built-in sample and save a reproducible audit report:
 
 ```bash
-python main.py --commodity Wheat --market Lucknow --horizon 6 --frequency MS --model Auto --interval-coverage 0.9 --output forecast.csv
+python main.py --commodity Wheat --market Lucknow --horizon 6 --frequency MS --model Auto --interval-coverage 0.9 --output forecast.csv --report-json reports/wheat_lucknow.json
 ```
 
 Forecast an uploaded CSV:
@@ -89,7 +89,7 @@ Forecast an uploaded CSV:
 python main.py --input path/to/prices.csv --commodity Wheat --market Lucknow --unit INR/quintal --horizon 6 --frequency MS --model Auto --interval-coverage 0.9 --output output/wheat_lucknow.csv
 ```
 
-The CLI creates output directories when required. Supported frequencies are `D`, `W-SUN`, `MS`, and `QS`. Supported models are `Auto`, `Seasonal naive`, `Trend + seasonality`, `Holt damped trend`, and `Moving average`. The `--interval-coverage` option accepts `0.8`, `0.9`, or `0.95`. Run `python main.py --help` for the complete options list.
+The CLI creates output directories when required. The optional `--report-json` argument writes a machine-readable audit report with a deterministic run ID, a SHA-256 fingerprint of the normalized dataset, the selected configuration, holdout and rolling-origin results, validation observations, forecast rows, and warnings. The report contains no original uploaded rows. Supported frequencies are `D`, `W-SUN`, `MS`, and `QS`. Supported models are `Auto`, `Seasonal naive`, `Trend + seasonality`, `Holt damped trend`, and `Moving average`. The `--interval-coverage` option accepts `0.8`, `0.9`, or `0.95`. Run `python main.py --help` for the complete options list.
 
 ## Forecasting methodology
 
@@ -108,6 +108,17 @@ The engine uses four interpretable baselines:
 
 MAE and RMSE use the selected price unit. MAPE, sMAPE, and WAPE are percentages. Missing resample periods are forward-filled from the last known price only; interpolation is avoided because it can use future observations and leak information into the training history. This release does not model policy shocks, weather, arrivals, stock levels, transport costs, interventions, or market microstructure.
 
+## Forecast audit report
+
+The dashboard offers **Download forecast audit report (JSON)**, and the CLI accepts `--report-json path/to/report.json`. Each report records:
+
+- A deterministic run ID derived from the normalized dataset fingerprint and forecast configuration.
+- A SHA-256 fingerprint, row count, date coverage, source labels, and synthetic-data indicator.
+- Commodity, market, unit, frequency, horizon, requested model, selected model, and interval coverage.
+- Holdout metrics, rolling-origin fold results, validation predictions, forecast values, and warnings.
+
+The report is designed for reproducibility and review. It contains summary metadata and forecast outputs, not the original uploaded rows. The fingerprint detects changes to normalized dataset content; it does not prove source authenticity or licensing.
+
 ## Architecture
 
 ```text
@@ -120,6 +131,7 @@ crop_engine.service
       +--> crop_engine.forecasting  resampling, model selection, forecast output
       +--> crop_engine.metrics      holdout and rolling evaluation metrics
       +--> crop_engine.analytics    price risk, anomaly, and market scorecards
+      +--> crop_engine.reporting    SHA-256 provenance and JSON audit reports
       +--> crop_engine.sample_data  deterministic synthetic demo generator
 ```
 

@@ -13,6 +13,7 @@
 - [x] Produce empirical holdout-residual bands with configurable 80%, 90%, and 95% coverage ranks.
 - [x] Add descriptive price analytics, robust return anomaly flags, and same-unit market scorecards.
 - [x] Expose analytics through five dashboard workspaces and CLI controls.
+- [x] Generate privacy-conscious JSON forecast audit reports with deterministic run IDs and dataset fingerprints.
 - [x] Add tests for data validation, metrics, models, backtesting, analytics, CLI, and dashboard rendering.
 - [x] Add CI for linting, formatting, tests, and compilation on Python 3.11–3.13.
 - [x] Document setup, data contract, methodology, configuration, deployment, and limitations.
@@ -27,7 +28,7 @@
 3. **M3 — Product interface:** responsive dashboard, forecasts, comparison, and CSV exports. Completed.
 4. **M4 — Advanced model evaluation:** Holt damped trend, expanding-window rolling backtests, and empirical residual bands. Implemented.
 5. **M5 — Market intelligence:** return volatility, drawdown, robust anomaly review, and comparable market scorecards. Implemented.
-6. **M6 — Engineering quality and release:** regression coverage, CI, documentation, and fresh-clone verification. Advanced tests and docs added; remote CI result pending.
+6. **M6 — Engineering quality and release:** regression coverage, CI, documentation, and fresh-clone verification. Advanced tests, JSON audit reports, and docs added; remote CI result pending.
 
 ## Methodological decisions
 

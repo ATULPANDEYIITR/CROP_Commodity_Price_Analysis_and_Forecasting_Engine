@@ -15,8 +15,8 @@ from crop_engine.analytics import (
 )
 from crop_engine.data import DataValidationError, normalize_price_data
 from crop_engine.forecasting import MODEL_NAMES
-from crop_engine.sample_data import generate_demo_data
 from crop_engine.reporting import build_forecast_audit_report
+from crop_engine.sample_data import generate_demo_data
 from crop_engine.service import run_forecast
 
 st.set_page_config(

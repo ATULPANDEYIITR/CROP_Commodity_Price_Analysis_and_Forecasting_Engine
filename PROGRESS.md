@@ -17,6 +17,8 @@
 - Rebuilt the dashboard into executive overview, forecast lab, rolling backtesting, market intelligence, and data quality workspaces.
 - Extended the shared service and CLI with interval-coverage configuration and rolling evaluation summaries.
 - Added advanced forecasting and analytics tests and raised the package version to 1.1.0.
+- Added privacy-conscious JSON forecast audit reports with deterministic run identifiers, SHA-256 normalized dataset fingerprints, model/backtest evidence, validation predictions, forecast rows, and warnings. Reports exclude original uploaded rows.
+- Exposed audit report export in the dashboard and optional `--report-json` output in the CLI. Package version is now 1.2.0.
 - Remote CI for the previous baseline was failing at Ruff formatting in `app.py`; lint had passed. The advanced commit now triggers new checks; final CI result is pending.
 
 ### Implementation completed
@@ -60,6 +62,11 @@
 7. `2506d9305fc434c7a467ede88f0e315c6f8e11a0` — `chore(lint): scope import-order exception to demo data`
 8. `ef9cff905e275f65a7490cf5118d6cd44685d5ed` — `style: apply Ruff formatting to application and tests`
 9. `b7a6a5358e46bac5bd6c9f8adc713fa83aa1b1d0` — `docs: record final implementation status and constraints`
+10. `c21cbd9efa85e7170e2500e1290594939d9dbb53` — `docs(progress): record current CI queue state`
+11. `25854aefd4da0e7d3e389fb71854dcddf947d6a6` — `feat(analytics): add rolling backtests and market intelligence`
+12. `d7e276b0a9e86ce33c858ebf2d4619c17a75fa9c` — `feat(ui): expose advanced forecasting and intelligence workspaces`
+13. `d04924cf26ea890c00a1e8a98b45d8f24c28e117` — `docs: document advanced forecasting and market intelligence`
+14. `8af7a7e11b72fd245641d384a18b86047caa8c1e` — `feat(governance): add reproducible forecast audit reports`
 
 ### Constraints and pending work
 - The GitHub integration does not expose a tag/release creation operation. The starting point is preserved by a backup branch; no release tag is claimed.
