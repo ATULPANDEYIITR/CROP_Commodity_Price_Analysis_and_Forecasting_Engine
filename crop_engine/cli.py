@@ -13,7 +13,7 @@ from crop_engine.service import run_forecast
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Validate commodity prices and create a transparent baseline forecast."
+        description="Validate commodity prices and create an advanced baseline forecast."
     )
     parser.add_argument("--input", type=Path, help="Input CSV. Demo data is used when omitted.")
     parser.add_argument("--commodity", default="Wheat", help="Commodity/crop name.")
@@ -27,6 +27,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Aggregation frequency.",
     )
     parser.add_argument("--model", choices=MODEL_NAMES, default="Auto", help="Forecast model.")
+    parser.add_argument(
+        "--interval-coverage",
+        type=float,
+        choices=(0.8, 0.9, 0.95),
+        default=0.8,
+        help="Empirical absolute-residual band coverage (0.8, 0.9, or 0.95).",
+    )
     parser.add_argument(
         "--output", type=Path, default=Path("forecast.csv"), help="Forecast CSV path."
     )
@@ -46,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
             horizon=args.horizon,
             frequency=args.frequency,
             model=args.model,
+            interval_coverage=args.interval_coverage,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         result.forecast.to_csv(args.output, index=False)
@@ -55,5 +63,19 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Commodity: {args.commodity} | Market: {args.market}")
     print(f"Model: {result.selected_model} | Observations: {result.observations}")
     print(f"Holdout MAE: {result.metrics['mae']:.2f} | RMSE: {result.metrics['rmse']:.2f}")
+    if not result.backtest.empty:
+        chosen = result.backtest.loc[
+            result.backtest["model"].eq(result.selected_model)
+        ].iloc[0]
+        print(
+            f"Rolling-origin MAE: {chosen['rolling_mae']:.2f} "
+            f"| Folds: {int(chosen['folds'])} x {int(chosen['horizon'])}"
+        )
+    print(
+        f"Empirical residual band: {result.interval_coverage:.0%} "
+        f"| Radius: {result.interval_radius:.2f}"
+    )
     print(f"Forecast written to: {args.output.resolve()}")
+    for warning in result.warnings:
+        print(f"WARNING: {warning}")
     return 0

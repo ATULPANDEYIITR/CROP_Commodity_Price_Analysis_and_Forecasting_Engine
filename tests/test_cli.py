@@ -37,3 +37,5 @@ def test_cli_help_is_available() -> None:
     )
     assert completed.returncode == 0
     assert "--input" in completed.stdout
+    assert "--interval-coverage" in completed.stdout
+    assert "Holt damped trend" in completed.stdout

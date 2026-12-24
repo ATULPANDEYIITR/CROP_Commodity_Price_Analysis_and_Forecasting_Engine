@@ -16,7 +16,9 @@ def select_price_series(
 ) -> pd.DataFrame:
     """Select one commodity-market series, optionally restricted to a price unit."""
     clean = normalize_price_data(data)
-    selected = clean.loc[clean["commodity"].eq(commodity) & clean["market"].eq(market)].copy()
+    selected = clean.loc[
+        clean["commodity"].eq(commodity) & clean["market"].eq(market)
+    ].copy()
     if unit is not None:
         selected = selected.loc[selected["unit"].eq(unit)].copy()
     available_units = selected["unit"].dropna().unique().tolist()
@@ -39,7 +41,14 @@ def run_forecast(
     frequency: str = "MS",
     model: str = "Auto",
     unit: str | None = None,
+    interval_coverage: float = 0.8,
 ) -> ForecastResult:
     """Select a single comparable series and produce its forecast."""
     selected = select_price_series(data, commodity, market, unit)
-    return forecast_prices(selected, horizon=horizon, frequency=frequency, model=model)
+    return forecast_prices(
+        selected,
+        horizon=horizon,
+        frequency=frequency,
+        model=model,
+        interval_coverage=interval_coverage,
+    )
