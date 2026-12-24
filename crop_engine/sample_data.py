@@ -1,7 +1,5 @@
 """Deterministic synthetic data for a reproducible product demonstration."""
 
-from __future__ import annotations
-
 import numpy as np
 import pandas as pd
 
