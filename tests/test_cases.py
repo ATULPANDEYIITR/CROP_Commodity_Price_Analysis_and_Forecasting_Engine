@@ -159,7 +159,6 @@ def test_database_case_version_increments_on_update(db_session: Session, users) 
     assert refreshed.version == old_version + 1
 
 
-
 def test_investigator_can_move_scoped_case_into_review_but_not_close(
     db_session: Session, users
 ) -> None:
