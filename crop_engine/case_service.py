@@ -7,7 +7,6 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
-from sqlalchemy.orm.exc import StaleDataError
 
 from crop_engine.models import CaseEvent, CaseNote, InvestigationCase, User
 from crop_engine.permissions import (
