@@ -101,6 +101,17 @@ def upgrade() -> None:
     )
     op.create_index("ix_case_events_case_created", "case_events", ["case_id", "created_at"])
 
+    # The application connects with a restricted DML role. Schema migrations run
+    # separately through crop_owner; runtime sessions cannot create or alter tables.
+    op.execute("GRANT USAGE ON SCHEMA public TO crop_app")
+    op.execute(
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO crop_app"
+    )
+    op.execute(
+        "ALTER DEFAULT PRIVILEGES FOR ROLE crop_owner IN SCHEMA public "
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO crop_app"
+    )
+
 
 def downgrade() -> None:
     op.drop_index("ix_case_events_case_created", table_name="case_events")
