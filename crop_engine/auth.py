@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from crop_engine.models import User
+from crop_engine.models import User, UserEvent
 from crop_engine.permissions import PermissionDenied, require_permission
 
 VALID_ROLES = frozenset({"admin", "investigator", "reviewer", "viewer"})
@@ -195,6 +195,15 @@ def create_pending_user(
     )
     session.add(user)
     session.flush()
+    session.add(
+        UserEvent(
+            target_user_id=user.id,
+            actor_id=actor.id,
+            event_type="user_provisioned",
+            details={"role": role},
+        )
+    )
+    session.flush()
     return user
 
 
@@ -207,8 +216,19 @@ def update_user_role(session: Session, actor: User, target_id: UUID, role: str) 
         raise UserManagementError("The selected user does not exist.")
     if target.role == "admin" and role != "admin" and target.enabled:
         _ensure_another_enabled_admin(session, target.id)
+    previous_role = target.role
     target.role = role
     session.flush()
+    if previous_role != role:
+        session.add(
+            UserEvent(
+                target_user_id=target.id,
+                actor_id=actor.id,
+                event_type="user_role_changed",
+                details={"from": previous_role, "to": role},
+            )
+        )
+        session.flush()
     return target
 
 
@@ -221,8 +241,19 @@ def set_user_enabled(session: Session, actor: User, target_id: UUID, enabled: bo
         raise UserManagementError("You cannot disable your own active administrator session.")
     if target.role == "admin" and target.enabled and not enabled:
         _ensure_another_enabled_admin(session, target.id)
+    previous_enabled = target.enabled
     target.enabled = enabled
     session.flush()
+    if previous_enabled != enabled:
+        session.add(
+            UserEvent(
+                target_user_id=target.id,
+                actor_id=actor.id,
+                event_type="user_enabled" if enabled else "user_disabled",
+                details={"enabled": enabled},
+            )
+        )
+        session.flush()
     return target
 
 
@@ -236,3 +267,19 @@ def _ensure_another_enabled_admin(session: Session, excluded_id: UUID) -> None:
     )
     if not count:
         raise UserManagementError("At least one enabled administrator must remain.")
+
+
+def list_user_events(session: Session, actor: User, target_id: UUID) -> list[UserEvent]:
+    """Return account-administration events; only administrators may inspect them."""
+    require_permission(actor, "users:read")
+    target = session.get(User, target_id)
+    if target is None:
+        raise UserManagementError("The selected user does not exist.")
+    return list(
+        session.scalars(
+            select(UserEvent)
+            .where(UserEvent.target_user_id == target.id)
+            .order_by(UserEvent.created_at.desc())
+            .limit(100)
+        ).all()
+    )
