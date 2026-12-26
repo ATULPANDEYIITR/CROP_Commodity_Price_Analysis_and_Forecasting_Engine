@@ -36,8 +36,16 @@ def oidc_is_configured(streamlit: Any = st) -> bool:
     config = _auth_configuration(streamlit)
     if not config:
         return False
-    required = ("redirect_uri", "cookie_secret", "client_id", "client_secret", "server_metadata_url")
-    return all(isinstance(config.get(key), str) and str(config.get(key)).strip() for key in required)
+    required = (
+        "redirect_uri",
+        "cookie_secret",
+        "client_id",
+        "client_secret",
+        "server_metadata_url",
+    )
+    return all(
+        isinstance(config.get(key), str) and str(config.get(key)).strip() for key in required
+    )
 
 
 def require_current_user(streamlit: Any = st) -> User | None:
