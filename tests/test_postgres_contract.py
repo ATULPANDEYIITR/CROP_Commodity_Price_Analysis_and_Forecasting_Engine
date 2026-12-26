@@ -18,11 +18,26 @@ def test_postgres_migration_and_restricted_runtime_role() -> None:
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT current_user")) == "crop_app"
         tables = set(inspect(engine).get_table_names())
+
+        with engine.connect() as connection:
+            assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'case_events', 'UPDATE')")
+            )
+            assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'case_events', 'DELETE')")
+            )
+            assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'user_events', 'UPDATE')")
+            )
+            assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'user_events', 'DELETE')")
+            )
         assert {
             "users",
             "investigation_cases",
             "case_notes",
             "case_events",
+            "user_events",
             "alembic_version",
         }.issubset(tables)
 
