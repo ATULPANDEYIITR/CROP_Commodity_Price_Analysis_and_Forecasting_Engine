@@ -63,7 +63,7 @@ def list_cases(
     limit: int = 50,
     offset: int = 0,
 ) -> list[InvestigationCase]:
-    require_permission(actor, "cases:read_all" if actor.role in {"admin", "reviewer", "viewer} else "cases:read_owned")
+    require_permission(actor, "cases:read_all" if actor.role in {"admin", "reviewer", "viewer"} else "cases:read_owned")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
         raise CaseValidationError("limit must be an integer between 1 and 100.")
     if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
