@@ -6,7 +6,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from crop_engine.data import DataValidationError, normalize_price_data
+from crop_engine.data import DataValidationError, normalize_price_data, read_price_csv
+from crop_engine.exports import safe_csv_bytes
 from crop_engine.market_linkage import (
     build_market_linkage_scorecard,
     build_market_pair_history,
@@ -38,9 +39,7 @@ try:
         prices = normalize_price_data(generate_demo_data())
         st.warning("Synthetic demonstration data only. These values are not actual mandi prices.")
     else:
-        if upload is not None and upload.size > 25 * 1024 * 1024:
-            raise DataValidationError("The uploaded file exceeds the 25 MB limit.")
-        prices = normalize_price_data(pd.read_csv(upload))
+        prices = read_price_csv(upload, max_bytes=25 * 1024 * 1024)
 except (DataValidationError, pd.errors.ParserError, UnicodeError, ValueError) as exc:
     st.error(f"Dataset could not be loaded: {exc}")
     st.stop()
@@ -99,7 +98,7 @@ with linkage_tab:
         st.dataframe(scorecard, use_container_width=True, hide_index=True)
         st.download_button(
             "Download linkage scorecard CSV",
-            data=scorecard.to_csv(index=False).encode("utf-8"),
+            data=safe_csv_bytes(scorecard),
             file_name=f"{commodity.lower()}_market_linkages.csv".replace(" ", "_"),
             mime="text/csv",
         )
@@ -255,7 +254,7 @@ with scenario_tab:
         st.dataframe(scenario, use_container_width=True, hide_index=True)
         st.download_button(
             "Download scenario paths CSV",
-            data=scenario.to_csv(index=False).encode("utf-8"),
+            data=safe_csv_bytes(scenario),
             file_name=f"{commodity.lower()}_{market_a.lower()}_scenarios.csv".replace(" ", "_"),
             mime="text/csv",
         )
