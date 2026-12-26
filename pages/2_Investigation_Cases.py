@@ -14,6 +14,7 @@ from crop_engine.auth import (
     UserManagementError,
     create_pending_user,
     list_users,
+    list_user_events,
     set_user_enabled,
     update_user_role,
 )
@@ -401,6 +402,28 @@ if can_manage_users:
                     st.rerun()
                 except (UserManagementError, PermissionDenied) as exc:
                     st.error(str(exc))
+
+            with st.expander("Account administration audit history"):
+                with session_scope(db_url) as session:
+                    account_events = list_user_events(session, user, selected_user_id)
+                if not account_events:
+                    st.caption("No account-administration events have been recorded.")
+                else:
+                    st.dataframe(
+                        pd.DataFrame(
+                            [
+                                {
+                                    "Event": item.event_type,
+                                    "Actor ID": str(item.actor_id),
+                                    "Details": item.details,
+                                    "Timestamp": item.created_at,
+                                }
+                                for item in account_events
+                            ]
+                        ),
+                        use_container_width=True,
+                        hide_index=True,
+                    )
         except (UserManagementError, PermissionDenied):
             st.error("User administration is unavailable for your role.")
 
