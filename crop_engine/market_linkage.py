@@ -44,7 +44,10 @@ def _market_panel(
     panel = pd.concat(series, axis=1).sort_index()
     if panel.shape[1] < 2:
         raise DataValidationError("At least two markets are required for linkage analysis.")
-    return panel
+    # Reindex explicitly so lag offsets always represent calendar periods, including
+    # periods where every selected market has a missing observation.
+    full_index = pd.date_range(panel.index.min(), panel.index.max(), freq=frequency)
+    return panel.reindex(full_index)
 
 
 def _lead_lag_correlations(
@@ -52,10 +55,12 @@ def _lead_lag_correlations(
     market_a: str,
     market_b: str,
     max_lag: int,
-) -> list[tuple[int, float]]:
+    min_observations: int,
+) -> list[tuple[int, float, int]]:
+    """Return lag, correlation, and valid-pair count on the uncompressed time grid."""
     left = returns[market_a].to_numpy(dtype=float)
     right = returns[market_b].to_numpy(dtype=float)
-    correlations: list[tuple[int, float]] = []
+    correlations: list[tuple[int, float, int]] = []
     for lag in range(-max_lag, max_lag + 1):
         if lag > 0:
             a_values, b_values = left[:-lag], right[lag:]
@@ -64,11 +69,15 @@ def _lead_lag_correlations(
             a_values, b_values = left[shift:], right[:-shift]
         else:
             a_values, b_values = left, right
-        if len(a_values) < 3:
+        # Keep missing calendar periods in place. Dropping them before shifting would
+        # turn non-adjacent observations into apparently adjacent periods.
+        paired = pd.DataFrame({"market_a": a_values, "market_b": b_values})
+        paired = paired.replace([np.inf, -np.inf], np.nan).dropna()
+        if len(paired) < min_observations:
             continue
-        correlation = float(pd.Series(a_values).corr(pd.Series(b_values)))
+        correlation = float(paired["market_a"].corr(paired["market_b"]))
         if np.isfinite(correlation):
-            correlations.append((lag, correlation))
+            correlations.append((lag, correlation, len(paired)))
     return correlations
 
 
@@ -142,10 +151,15 @@ def build_market_linkage_scorecard(
 
     Positive lead/lag periods mean market A's returns correlate most strongly
     with market B's later returns. Negative values indicate market B leads A.
-    These statistics are descriptive and do not establish causality or arbitrage.
+    Each candidate lag must have at least the configured minimum aligned return
+    pairs. Missing periods remain on the regular calendar grid. These statistics
+    are descriptive and do not establish causality or arbitrage.
     """
     _validate_controls(frequency, window, max_lag, min_observations)
     panel = _market_panel(data, commodity, unit, frequency)
+    # Compute once on the complete regular grid. Do not derive lag candidates from
+    # _pair_history(), which intentionally removes periods without two observed prices.
+    regular_returns = panel.pct_change(fill_method=None) * 100
     rows: list[dict[str, float | int | str]] = []
     for market_a, market_b in combinations(panel.columns.tolist(), 2):
         history = _pair_history(panel, market_a, market_b, window)
@@ -157,18 +171,23 @@ def build_market_linkage_scorecard(
         price_correlation = float(history["market_a_price"].corr(history["market_b_price"]))
         return_correlation = float(returns[market_a].corr(returns[market_b]))
         rolling_values = history["rolling_return_correlation"].dropna()
-        # Preserve the regular time grid so missing returns are not treated as adjacent periods.
-        lag_results = _lead_lag_correlations(return_panel, market_a, market_b, max_lag)
-        strongest_lag, strongest_correlation = (
-            max(lag_results, key=lambda item: abs(item[1])) if lag_results else (0, float("nan"))
+        lag_results = _lead_lag_correlations(
+            regular_returns, market_a, market_b, max_lag, min_observations
         )
-        direction = (
-            f"{market_a} leads {market_b}"
-            if strongest_lag > 0
-            else f"{market_b} leads {market_a}"
-            if strongest_lag < 0
-            else "Contemporaneous / no lag"
-        )
+        if lag_results:
+            strongest_lag, strongest_correlation, lag_observations = max(
+                lag_results, key=lambda item: abs(item[1])
+            )
+            direction = (
+                f"{market_a} leads {market_b}"
+                if strongest_lag > 0
+                else f"{market_b} leads {market_a}"
+                if strongest_lag < 0
+                else "Contemporaneous / no lag"
+            )
+        else:
+            strongest_lag, strongest_correlation, lag_observations = 0, float("nan"), 0
+            direction = "Insufficient aligned observations"
         latest = history.iloc[-1]
         rows.append(
             {
@@ -187,6 +206,7 @@ def build_market_linkage_scorecard(
                 ),
                 "strongest_lead_lag_periods": int(strongest_lag),
                 "strongest_lead_lag_correlation": strongest_correlation,
+                "strongest_lead_lag_observations": int(lag_observations),
                 "lead_lag_direction": direction,
             }
         )
