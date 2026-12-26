@@ -336,3 +336,15 @@ def _optional_text(value: object, maximum: int) -> str | None:
     if len(cleaned) > maximum:
         raise CaseValidationError(f"Text fields are limited to {maximum} characters.")
     return cleaned
+
+
+def list_assignable_users(session: Session, actor: User) -> list[User]:
+    """Return enabled investigators available for case assignment."""
+    require_permission(actor, "cases:assign")
+    return list(
+        session.scalars(
+            select(User)
+            .where(User.enabled.is_(True), User.role.in_(tuple(_ASSIGNABLE_ROLES)))
+            .order_by(User.display_name.asc(), User.email.asc())
+        ).all()
+    )
