@@ -166,6 +166,8 @@ def update_case(
     changes: dict[str, object],
 ) -> InvestigationCase:
     case = _case_or_raise(session, actor, case_id)
+    if case.status == "archived" and actor.role != "admin":
+        raise PermissionDenied("Only administrators can change archived cases.")
     if actor.role == "admin":
         allowed = {
             "title",
