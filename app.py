@@ -8,12 +8,12 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from crop_engine.auth_ui import require_current_user
 from crop_engine.analytics import (
     build_market_scorecard,
     build_price_analytics,
     detect_price_anomalies,
 )
+from crop_engine.auth_ui import require_current_user
 from crop_engine.data import DataValidationError, normalize_price_data, read_price_csv
 from crop_engine.exports import safe_csv_bytes
 from crop_engine.forecasting import MODEL_NAMES
