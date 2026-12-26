@@ -18,7 +18,7 @@ def auth_mode() -> str:
     mode = os.getenv("CROP_AUTH_MODE", "oidc").strip().lower()
     if mode not in {"oidc", "disabled"}:
         raise RuntimeError("CROP_AUTH_MODE must be either 'oidc' or 'disabled'.")
-    environment = os.getenv("CROP_ENV", "development").strip().lower()
+    environment = os.getenv("CROP_ENV", "production").strip().lower()
     if mode == "disabled" and environment not in {"development", "test"}:
         raise RuntimeError("Authentication bypass is permitted only in development or test.")
     return mode
