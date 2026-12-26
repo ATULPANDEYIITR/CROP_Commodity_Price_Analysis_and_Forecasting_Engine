@@ -9,9 +9,9 @@ from crop_engine.case_service import (
     add_case_note,
     create_case,
     get_case,
-    list_cases,
     list_case_events,
     list_case_notes,
+    list_cases,
     update_case,
 )
 from crop_engine.models import CaseEvent, InvestigationCase
