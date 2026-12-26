@@ -80,12 +80,11 @@ with tabs[tab_index]:
                 priority=None if priority_filter == "All" else priority_filter,
                 limit=100,
             )
-            users_by_id = {
-                item.id: item.email
-                for item in session.scalars(
-                    select(User)
-                ).all()
-            } if can_read_users else {}
+            users_by_id = (
+                {item.id: item.email for item in session.scalars(select(User)).all()}
+                if can_read_users
+                else {}
+            )
         if not cases:
             st.info("No cases match the current filters or your assigned case scope.")
         else:
@@ -113,7 +112,9 @@ with tabs[tab_index]:
             chosen_case = next(item for item in cases if item.case_number == selected_number)
             case_id = chosen_case.id
     except (PermissionDenied, CaseValidationError, DatabaseConfigurationError):
-        st.error("The case register could not be loaded. Check your account permissions and database.")
+        st.error(
+            "The case register could not be loaded. Check your account permissions and database."
+        )
         st.stop()
 
     if cases:
@@ -156,9 +157,15 @@ with tabs[tab_index]:
                     changes: dict[str, object] = {}
                     if user.role == "admin":
                         edit_title = st.text_input("Title", value=chosen_case.title)
-                        edit_description = st.text_area("Description", value=chosen_case.description)
-                        edit_commodity = st.text_input("Commodity", value=chosen_case.commodity or "")
-                        edit_market = st.text_input("Market / mandi", value=chosen_case.market or "")
+                        edit_description = st.text_area(
+                            "Description", value=chosen_case.description
+                        )
+                        edit_commodity = st.text_input(
+                            "Commodity", value=chosen_case.commodity or ""
+                        )
+                        edit_market = st.text_input(
+                            "Market / mandi", value=chosen_case.market or ""
+                        )
                         edit_unit = st.text_input("Price unit", value=chosen_case.price_unit or "")
                         edit_source = st.text_input(
                             "Source reference", value=chosen_case.source_reference or ""
@@ -167,7 +174,9 @@ with tabs[tab_index]:
                             "Incident date",
                             value=chosen_case.incident_date or date.today(),
                         )
-                        edit_tags = st.text_input("Tags (comma separated)", value=", ".join(chosen_case.tags))
+                        edit_tags = st.text_input(
+                            "Tags (comma separated)", value=", ".join(chosen_case.tags)
+                        )
                         changes.update(
                             {
                                 "title": edit_title,
@@ -182,9 +191,15 @@ with tabs[tab_index]:
                         )
                     elif user.role == "investigator":
                         edit_title = st.text_input("Title", value=chosen_case.title)
-                        edit_description = st.text_area("Description", value=chosen_case.description)
-                        edit_commodity = st.text_input("Commodity", value=chosen_case.commodity or "")
-                        edit_market = st.text_input("Market / mandi", value=chosen_case.market or "")
+                        edit_description = st.text_area(
+                            "Description", value=chosen_case.description
+                        )
+                        edit_commodity = st.text_input(
+                            "Commodity", value=chosen_case.commodity or ""
+                        )
+                        edit_market = st.text_input(
+                            "Market / mandi", value=chosen_case.market or ""
+                        )
                         changes.update(
                             {
                                 "title": edit_title,
