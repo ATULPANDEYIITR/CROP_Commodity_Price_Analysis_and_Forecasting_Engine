@@ -150,9 +150,7 @@ def test_lag_candidates_below_minimum_pair_count_are_excluded() -> None:
 
 def test_lag_analysis_preserves_gaps_on_the_regular_calendar_grid() -> None:
     data = market_data(periods=36)
-    data = data.loc[
-        ~((data["market"] == "Beta") & (data["date"] == pd.Timestamp("2024-01-01")))
-    ]
+    data = data.loc[~((data["market"] == "Beta") & (data["date"] == pd.Timestamp("2024-01-01")))]
     panel = _market_panel(data, "Wheat", "INR/quintal", "MS")
     regular_returns = panel.pct_change(fill_method=None) * 100
     expected = _lead_lag_correlations(regular_returns, "Alpha", "Beta", 2, 6)
@@ -164,9 +162,7 @@ def test_lag_analysis_preserves_gaps_on_the_regular_calendar_grid() -> None:
         max_lag=2,
         min_observations=6,
     )
-    pair = result.loc[
-        result["market_a"].eq("Alpha") & result["market_b"].eq("Beta")
-    ].iloc[0]
+    pair = result.loc[result["market_a"].eq("Alpha") & result["market_b"].eq("Beta")].iloc[0]
     chosen = max(expected, key=lambda item: abs(item[1]))
     assert pair["strongest_lead_lag_periods"] == chosen[0]
     assert pair["strongest_lead_lag_observations"] == chosen[2]
