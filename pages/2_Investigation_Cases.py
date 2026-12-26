@@ -202,9 +202,13 @@ with tabs[tab_index]:
                     )
                     changes["priority"] = edit_priority
 
-                    if user.role in {"admin", "reviewer"}:
+                    if user.role in {"admin", "reviewer", "investigator"}:
                         status_choices = sorted(
-                            CASE_STATUSES if user.role == "admin" else CASE_STATUSES - {"archived"}
+                            CASE_STATUSES
+                            if user.role == "admin"
+                            else {"open", "in_review"}
+                            if user.role == "investigator"
+                            else CASE_STATUSES - {"archived"}
                         )
                         if chosen_case.status in status_choices:
                             edit_status = st.selectbox(
