@@ -122,10 +122,16 @@ def test_reviewer_cannot_archive_case(db_session: Session, users) -> None:
 
 def test_invalid_case_payloads_are_rejected(db_session: Session, users) -> None:
     with pytest.raises(CaseValidationError):
-        create_case(db_session, users["investigator"], {"title": "", "description": "Missing title."})
+        create_case(
+            db_session, users["investigator"], {"title": "", "description": "Missing title."}
+        )
     with pytest.raises(CaseValidationError):
-        update_case(db_session, users["admin"], sample_case(db_session, users["investigator"]).id,
-                    {"priority": "urgent"})
+        update_case(
+            db_session,
+            users["admin"],
+            sample_case(db_session, users["investigator"]).id,
+            {"priority": "urgent"},
+        )
 
 
 def test_pending_case_user_assignment_only_accepts_active_investigators(
