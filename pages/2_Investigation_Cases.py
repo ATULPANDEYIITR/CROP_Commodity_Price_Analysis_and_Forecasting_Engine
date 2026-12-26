@@ -12,8 +12,8 @@ from sqlalchemy.orm.exc import StaleDataError
 from crop_engine.auth import (
     UserManagementError,
     create_pending_user,
-    list_users,
     list_user_events,
+    list_users,
     set_user_enabled,
     update_user_role,
 )
@@ -24,7 +24,6 @@ from crop_engine.case_service import (
     CaseValidationError,
     add_case_note,
     create_case,
-    get_case,
     list_assignable_users,
     list_case_events,
     list_case_notes,
