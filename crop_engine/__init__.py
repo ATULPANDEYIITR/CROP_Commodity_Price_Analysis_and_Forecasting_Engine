@@ -42,4 +42,4 @@ __all__ = [
     "write_forecast_audit_report",
 ]
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
