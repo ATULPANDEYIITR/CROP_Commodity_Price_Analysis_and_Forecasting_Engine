@@ -124,7 +124,7 @@ If an integration is added later, inject its credentials through the hosting pla
 
 ## 6. CI validation
 
-GitHub Actions validates the Python package on Python 3.11, 3.12, and 3.13. The container workflow additionally builds the Docker image, verifies that it is configured to run as UID/GID 10001, and waits for the Streamlit health endpoint to respond.
+GitHub Actions validates the Python package on Python 3.11, 3.12, and 3.13. The container workflow validates Compose configuration, builds and starts the actual Compose service, verifies UID/GID 10001, confirms a read-only root filesystem and dropped Linux capabilities, and waits for the Streamlit health endpoint to respond.
 
 A green CI run verifies the build and startup smoke test. It does not verify a particular cloud provider, TLS certificate, DNS record, identity policy, production workload, or external data feed.
 
