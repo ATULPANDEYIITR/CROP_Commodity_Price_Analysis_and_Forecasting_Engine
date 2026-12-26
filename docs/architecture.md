@@ -56,7 +56,7 @@ The CLI in main.py and crop_engine.cli uses the same data and forecasting module
 3. The identity is mapped to a PostgreSQL user by issuer/subject. A pending account may be linked by exact email only when the provider asserts email_verified=true.
 4. Unknown identities and disabled users are denied. There is no open self-registration.
 5. Each page invokes the same authentication gate. Each case-service operation independently checks the user role and case visibility.
-6. Case writes, assignments, notes, and status changes create PostgreSQL case-event records. Administrator provisioning, role changes, and account enable/disable actions create user-event records.
+6. Case writes, assignments, notes, and status changes create PostgreSQL case-event records. Administrator provisioning, role changes, and account enable/disable actions create user-event records. The application database role cannot update or delete case/user audit records.
 
 OIDC authenticates the person but does not assign CROP permissions. The database role is the authorization source of truth.
 
