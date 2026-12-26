@@ -121,6 +121,14 @@ def sync_oidc_user(
                 raise AuthenticationError(
                     "This account has not been provisioned. Contact a CROP administrator."
                 )
+            existing_admin = session.scalar(
+                select(User.id).where(User.role == "admin", User.enabled.is_(True)).limit(1)
+            )
+            if existing_admin is not None:
+                raise AuthenticationError(
+                    "The bootstrap administrator is already initialized. Ask an administrator "
+                    "to provision this account."
+                )
             user = User(
                 email=email,
                 display_name=display_name or None,
@@ -135,12 +143,15 @@ def sync_oidc_user(
                 raise AuthenticationError(
                     "This email is already linked to a different identity-provider account."
                 )
+            if bootstrap_email == email and user.role != "admin":
+                raise AuthenticationError(
+                    "The bootstrap email belongs to a pre-provisioned non-admin account. "
+                    "An administrator must explicitly change its role."
+                )
             user.oidc_issuer = issuer
             user.oidc_subject = subject
             if display_name:
                 user.display_name = display_name
-            if bootstrap_email == email:
-                user.role = "admin"
 
     else:
         if user.email.casefold() != email:
