@@ -127,6 +127,7 @@ def test_disabled_user_cannot_sign_in(db_session: Session, users: dict[str, User
     disabled.oidc_issuer = "https://identity.example.test"
     disabled.oidc_subject = "disabled-subject"
     disabled.enabled = False
+    db_session.flush()
     try:
         sync_oidc_user(
             db_session,
@@ -143,7 +144,7 @@ def test_admin_can_provision_and_change_roles(db_session: Session, users: dict[s
     pending = create_pending_user(
         db_session,
         users["admin"],
-        email="reviewer@example.test",
+        email="pending-reviewer@example.test",
         role="reviewer",
     )
     assert pending.oidc_subject is None
