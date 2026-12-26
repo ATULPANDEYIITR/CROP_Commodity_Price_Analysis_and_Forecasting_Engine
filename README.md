@@ -203,6 +203,7 @@ The Streamlit multipage navigation now includes the Advanced Decision Intelligen
 - Align only periods where both markets have observed prices. Missing market periods are not forward-filled for linkage calculations.
 - Review price-level correlation, percentage-return correlation, rolling return correlation, latest relative price spread, and exploratory lead/lag correlation.
 - Positive lead/lag values mean Market A returns have their strongest correlation with later Market B returns. Negative values indicate the reverse.
+- Lag candidates are evaluated on the regular calendar grid so missing periods do not become adjacent observations. Each candidate must have at least six valid aligned return pairs by default; scorecards expose the selected sample count as `strongest_lead_lag_observations` and label insufficient samples separately.
 - Export the full pairwise linkage scorecard and inspect a selected pair's common history.
 
 The relative spread is calculated as (Market A price / Market B price - 1) × 100. Correlation and lead/lag values describe co-movement only. They do not establish causality, price transmission, collusion, or arbitrage opportunities. A usable trade comparison would also require verified quality, location, arrival timing, transport, taxes, fees, and transaction costs.
