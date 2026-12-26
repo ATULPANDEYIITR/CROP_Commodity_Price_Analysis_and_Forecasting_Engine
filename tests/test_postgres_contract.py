@@ -32,9 +32,7 @@ def test_postgres_migration_and_restricted_runtime_role() -> None:
             for table in ("users", "investigation_cases"):
                 for privilege in ("SELECT", "INSERT", "UPDATE"):
                     assert connection.scalar(
-                        text(
-                            "SELECT has_table_privilege(current_user, :table_name, :privilege)"
-                        ),
+                        text("SELECT has_table_privilege(current_user, :table_name, :privilege)"),
                         {"table_name": table, "privilege": privilege},
                     )
                 assert not connection.scalar(
@@ -45,16 +43,12 @@ def test_postgres_migration_and_restricted_runtime_role() -> None:
             for table in ("case_notes", "case_events", "user_events"):
                 for privilege in ("SELECT", "INSERT"):
                     assert connection.scalar(
-                        text(
-                            "SELECT has_table_privilege(current_user, :table_name, :privilege)"
-                        ),
+                        text("SELECT has_table_privilege(current_user, :table_name, :privilege)"),
                         {"table_name": table, "privilege": privilege},
                     )
                 for privilege in ("UPDATE", "DELETE"):
                     assert not connection.scalar(
-                        text(
-                            "SELECT has_table_privilege(current_user, :table_name, :privilege)"
-                        ),
+                        text("SELECT has_table_privilege(current_user, :table_name, :privilege)"),
                         {"table_name": table, "privilege": privilege},
                     )
 
