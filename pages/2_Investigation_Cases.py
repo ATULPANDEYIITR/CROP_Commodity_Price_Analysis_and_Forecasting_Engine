@@ -7,6 +7,7 @@ from uuid import UUID
 
 import pandas as pd
 import streamlit as st
+from sqlalchemy import select
 from sqlalchemy.orm.exc import StaleDataError
 
 from crop_engine.auth import (
@@ -83,7 +84,7 @@ with tabs[tab_index]:
             users_by_id = {
                 item.id: item.email
                 for item in session.scalars(
-                    __import__("sqlalchemy").select(User)
+                    select(User)
                 ).all()
             } if can_read_users else {}
         if not cases:
@@ -201,14 +202,18 @@ with tabs[tab_index]:
                     changes["priority"] = edit_priority
 
                     if user.role in {"admin", "reviewer"}:
-                        edit_status = st.selectbox(
-                            "Status",
-                            sorted(CASE_STATUSES if user.role == "admin" else CASE_STATUSES - {"archived"}),
-                            index=sorted(
-                                CASE_STATUSES if user.role == "admin" else CASE_STATUSES - {"archived"}
-                            ).index(chosen_case.status),
+                        status_choices = sorted(
+                            CASE_STATUSES if user.role == "admin" else CASE_STATUSES - {"archived"}
                         )
-                        changes["status"] = edit_status
+                        if chosen_case.status in status_choices:
+                            edit_status = st.selectbox(
+                                "Status",
+                                status_choices,
+                                index=status_choices.index(chosen_case.status),
+                            )
+                            changes["status"] = edit_status
+                        else:
+                            st.caption("Archived cases can only be changed by an administrator.")
                         if has_permission(user, "cases:assign"):
                             with session_scope(db_url) as session:
                                 assignable = list_assignable_users(session, user)
