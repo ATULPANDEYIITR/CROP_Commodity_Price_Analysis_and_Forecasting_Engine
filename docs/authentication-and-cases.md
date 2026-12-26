@@ -139,7 +139,7 @@ Cases are assigned a generated CROP case number and have:
 - Tags, creator, optional investigator assignment, timestamps, and optimistic-lock version.
 - Append-only case notes and case-event audit entries.
 
-All case creation, edits, status changes, assignments, and notes are persisted in PostgreSQL. Each meaningful operation records the acting user and event details. Archived cases can only be changed by administrators. Notes are not editable or deletable through the application.
+All case creation, edits, status changes, assignments, and notes are persisted in PostgreSQL. Each meaningful operation records the acting user and event details. Administrator provisioning, role changes, and account enable/disable actions are recorded in a separate user-event table. Archived cases can only be changed by administrators. Notes and audit-event rows are not editable or deletable by the runtime database role.
 
 The current release does not store file attachments, evidence images, or uploaded source CSVs in the case database. Use source references and controlled external records for evidence until a separately reviewed attachment-storage feature is implemented.
 
