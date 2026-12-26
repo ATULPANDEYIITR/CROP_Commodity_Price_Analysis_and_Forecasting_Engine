@@ -155,10 +155,10 @@ python -m alembic check
 
 Compose uses two PostgreSQL accounts:
 
-- crop_owner: owns the application database and runs schema migrations.
-- crop_app: runtime account with schema usage and table DML privileges; it cannot create or alter schema objects.
+- crop_owner: owns the application database and is used only by the one-shot migrate service.
+- crop_app: runtime account used only by Streamlit. It can read/write user and case records and insert/read notes and audit records, but cannot delete records or alter schema objects.
 
-The app uses DATABASE_URL; the container migration command temporarily uses MIGRATION_DATABASE_URL. Do not give the Streamlit process the owner credentials.
+The migrate service runs Alembic to completion before crop-engine starts. The Streamlit container receives only DATABASE_URL for crop_app; it never receives the owner connection string.
 
 For database backup:
 
