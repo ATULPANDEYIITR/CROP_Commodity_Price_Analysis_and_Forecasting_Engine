@@ -16,37 +16,37 @@ Requirements:
 
 Build and start:
 
-\`\`\`bash
+```bash
 docker compose up --build --detach
-\`\`\`
+```
 
 Inspect health and logs:
 
-\`\`\`bash
+```bash
 docker compose ps
 docker compose logs --follow crop-engine
-\`\`\`
+```
 
 Open the app at:
 
-\`\`\`text
+```text
 http://127.0.0.1:8501
-\`\`\`
+```
 
 The Compose file binds the application to localhost only. This is intentional: it prevents an unauthenticated Streamlit service from being exposed directly on every network interface. The container runs as UID/GID 10001, uses a read-only root filesystem, drops Linux capabilities, enables no-new-privileges, and uses a small writable temporary filesystem.
 
 Stop the application:
 
-\`\`\`bash
+```bash
 docker compose down
-\`\`\`
+```
 
 Update to a newer repository revision:
 
-\`\`\`bash
+```bash
 git pull
 docker compose up --build --detach
-\`\`\`
+```
 
 No user-uploaded files or database records are stored by this container, so replacing it does not migrate application data.
 
@@ -54,13 +54,13 @@ No user-uploaded files or database records are stored by this container, so repl
 
 To build a versioned image:
 
-\`\`\`bash
+```bash
 docker build --pull --tag crop-engine:1.4.0 .
-\`\`\`
+```
 
 To start it with the same core runtime restrictions as Compose:
 
-\`\`\`bash
+```bash
 docker run --detach \
   --name crop-engine \
   --publish 127.0.0.1:8501:8501 \
@@ -69,20 +69,20 @@ docker run --detach \
   --security-opt no-new-privileges \
   --cap-drop ALL \
   crop-engine:1.4.0
-\`\`\`
+```
 
-The image includes a Docker health check at Streamlit's \`/_stcore/health\` endpoint. Check status with:
+The image includes a Docker health check at Streamlit's `/_stcore/health` endpoint. Check status with:
 
-\`\`\`bash
+```bash
 docker inspect --format '{{.State.Health.Status}}' crop-engine
 docker logs --follow crop-engine
-\`\`\`
+```
 
 Remove the container when finished:
 
-\`\`\`bash
+```bash
 docker rm --force crop-engine
-\`\`\`
+```
 
 ## 3. Streamlit Community Cloud
 
@@ -90,9 +90,9 @@ For a managed Streamlit deployment:
 
 1. Sign in to Streamlit Community Cloud and connect the GitHub account that can read this repository.
 2. Create an app from the intended repository and branch.
-3. Set the application entry point to \`app.py\`.
+3. Set the application entry point to `app.py`.
 4. Select Python 3.12 or another supported version in the repository's Python range.
-5. Use \`requirements.txt\` for application dependencies.
+5. Use `requirements.txt` for application dependencies.
 6. Deploy and confirm that the app opens and the synthetic-data warning is visible.
 7. Test a small, non-sensitive CSV before accepting operational data.
 
@@ -109,18 +109,18 @@ The Compose service binds to host loopback. For a remote server, place a maintai
 - Forward client and scheme information using the proxy's documented headers.
 - Apply access logs, rate limits, and security updates at the proxy layer.
 
-Do not change the Compose binding to \`0.0.0.0:8501:8501\` on an internet-facing host unless a separate access-control layer protects the service. Streamlit's CORS and XSRF settings are explicitly enabled, but they are not user authentication.
+Do not change the Compose binding to `0.0.0.0:8501:8501` on an internet-facing host unless a separate access-control layer protects the service. Streamlit's CORS and XSRF settings are explicitly enabled, but they are not user authentication.
 
 ## 5. Configuration
 
-The current application needs no API keys and has no required external service. Streamlit settings are kept in \`.streamlit/config.toml\`.
+The current application needs no API keys and has no required external service. Streamlit settings are kept in `.streamlit/config.toml`.
 
 - Maximum uploaded CSV size: 25 MB.
 - CORS: enabled.
 - XSRF protection: enabled.
 - Anonymous usage statistics: disabled.
 
-If an integration is added later, inject its credentials through the hosting platform's secret manager. Do not commit \`.env\`, Streamlit secrets, passwords, or tokens.
+If an integration is added later, inject its credentials through the hosting platform's secret manager. Do not commit `.env`, Streamlit secrets, passwords, or tokens.
 
 ## 6. CI validation
 
