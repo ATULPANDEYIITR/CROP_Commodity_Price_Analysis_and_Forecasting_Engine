@@ -6,7 +6,7 @@ A Python application for validating crop-price observations, exploring market hi
 
 ## Capabilities
 
-- Import CSV observations using canonical fields or common Agmarknet-style aliases.
+- Import CSV observations using canonical fields or common Agmarknet-style aliases, with a 25 MB interactive upload limit and shared validation.
 - Validate dates, labels, positive finite prices, units, and duplicate observations.
 - Select a single crop, market, and price unit for each forecast.
 - Aggregate observations to daily, weekly, monthly, or quarterly frequency.
@@ -17,7 +17,7 @@ A Python application for validating crop-price observations, exploring market hi
 - Build price momentum, moving-average, return-volatility, coefficient-of-variation, and drawdown diagnostics.
 - Flag unusual period returns with a modified robust z-score for analyst review.
 - Compare same-commodity, same-unit market scorecards.
-- Choose empirical residual-band coverage (80%, 90%, or 95%) and download forecasts and market scorecards.
+- Choose empirical residual-band coverage (80%, 90%, or 95%) and download spreadsheet-safe CSV exports.
 - Run repeatable forecasts from scripts or the command line.
 
 ## Quick start
@@ -174,9 +174,9 @@ GitHub Actions runs lint, formatting, tests, and compilation on Python 3.11, 3.1
 
 ## Deployment
 
-This is a standard Streamlit application. On a Streamlit-compatible host, connect this repository, select `app.py` as the entry point, use Python 3.11 or newer, and install `requirements.txt`. Configure access control and upload limits for the deployment environment. Do not allow public uploads of confidential datasets.
+See [the deployment guide](docs/deployment.md) for a hardened Docker image, Docker Compose startup, health checks, Streamlit Community Cloud setup, and production access-control guidance. The container runs as a non-root user, uses a read-only root filesystem, and binds to localhost by default through Compose.
 
-No hosting provider, domain, cloud resource, or paid deployment was provisioned by this repository update. There is no live URL.
+This repository does not provision a hosting account, domain, database, identity provider, or public production endpoint. No live deployment URL is claimed.
 
 ## Troubleshooting
 
@@ -189,6 +189,8 @@ No hosting provider, domain, cloud resource, or paid deployment was provisioned 
 - **Unexpected forecast:** verify frequency, unit, coverage, and outliers; compare all baselines rather than relying only on Auto.
 
 ## Scope and limitations
+
+The current package version is `1.4.0` (development). Read [the architecture notes](docs/architecture.md) and [the security policy](SECURITY.md) before operating a hosted instance.
 
 This repository delivers an advanced, validated baseline analytics and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.
 
