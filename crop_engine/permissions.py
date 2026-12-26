@@ -6,7 +6,6 @@ from uuid import UUID
 
 from crop_engine.models import InvestigationCase, User
 
-
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "admin": frozenset(
         {
