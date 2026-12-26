@@ -6,7 +6,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from crop_engine.data import DataValidationError, normalize_price_data
+from crop_engine.auth_ui import require_current_user
+from crop_engine.data import DataValidationError, normalize_price_data, read_price_csv
+from crop_engine.exports import safe_csv_bytes
 from crop_engine.market_linkage import (
     build_market_linkage_scorecard,
     build_market_pair_history,
@@ -16,6 +18,8 @@ from crop_engine.scenarios import SCENARIO_PROFILES, simulate_price_scenarios
 from crop_engine.service import run_forecast
 
 st.set_page_config(page_title="CROP | Decision Intelligence Lab", layout="wide")
+
+current_user = require_current_user(st)
 st.title("Advanced Decision Intelligence Lab")
 st.caption(
     "Compare market co-movement and test transparent price-shock assumptions. "
@@ -38,9 +42,7 @@ try:
         prices = normalize_price_data(generate_demo_data())
         st.warning("Synthetic demonstration data only. These values are not actual mandi prices.")
     else:
-        if upload is not None and upload.size > 25 * 1024 * 1024:
-            raise DataValidationError("The uploaded file exceeds the 25 MB limit.")
-        prices = normalize_price_data(pd.read_csv(upload))
+        prices = read_price_csv(upload, max_bytes=25 * 1024 * 1024)
 except (DataValidationError, pd.errors.ParserError, UnicodeError, ValueError) as exc:
     st.error(f"Dataset could not be loaded: {exc}")
     st.stop()
@@ -99,7 +101,7 @@ with linkage_tab:
         st.dataframe(scorecard, use_container_width=True, hide_index=True)
         st.download_button(
             "Download linkage scorecard CSV",
-            data=scorecard.to_csv(index=False).encode("utf-8"),
+            data=safe_csv_bytes(scorecard),
             file_name=f"{commodity.lower()}_market_linkages.csv".replace(" ", "_"),
             mime="text/csv",
         )
@@ -116,7 +118,11 @@ with linkage_tab:
             metrics[0].metric("Return correlation", f"{chosen['return_correlation']:.3f}")
             metrics[1].metric("Price correlation", f"{chosen['price_correlation']:.3f}")
             metrics[2].metric("Latest relative spread", f"{chosen['relative_spread_pct']:+.2f}%")
-            metrics[3].metric("Lead / lag", str(chosen["strongest_lead_lag_periods"]))
+            metrics[3].metric(
+                "Lead / lag signal",
+                str(chosen["lead_lag_direction"]),
+                f"{int(chosen['strongest_lead_lag_observations'])} aligned return pairs",
+            )
         st.markdown(f"#### {market_a} vs {market_b}")
         price_chart = go.Figure()
         price_chart.add_trace(
@@ -251,7 +257,7 @@ with scenario_tab:
         st.dataframe(scenario, use_container_width=True, hide_index=True)
         st.download_button(
             "Download scenario paths CSV",
-            data=scenario.to_csv(index=False).encode("utf-8"),
+            data=safe_csv_bytes(scenario),
             file_name=f"{commodity.lower()}_{market_a.lower()}_scenarios.csv".replace(" ", "_"),
             mime="text/csv",
         )

@@ -19,6 +19,25 @@ jobs:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: crop_engine
+          POSTGRES_USER: crop_owner
+          POSTGRES_PASSWORD: crop_owner_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crop_owner -d crop_engine"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+psycopg://crop_owner:crop_owner_ci@localhost:5432/crop_engine
+      APP_DATABASE_URL: postgresql+psycopg://crop_app:crop_app_ci@localhost:5432/crop_engine
+      CROP_ENV: test
+      CROP_AUTH_MODE: disabled
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +52,12 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
+      - name: Create restricted PostgreSQL runtime role
+        run: PGPASSWORD=crop_owner_ci psql -h localhost -U crop_owner -d crop_engine -v ON_ERROR_STOP=1 -c "CREATE ROLE crop_app WITH LOGIN PASSWORD 'crop_app_ci'"
+      - name: Apply database migrations
+        run: python -m alembic upgrade head
+      - name: Verify migration model is current
+        run: python -m alembic check
       - name: Lint
         run: python -m ruff check . && python -m ruff format --check .
       - name: Test

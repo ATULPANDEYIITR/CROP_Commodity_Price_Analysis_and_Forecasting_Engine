@@ -1,12 +1,12 @@
 # CROP | Commodity Price Analysis and Forecasting Engine
 
-A Python application for validating crop-price observations, exploring market history, comparing transparent time-series baselines, and exporting reproducible forecasts. The product includes an interactive Streamlit dashboard and a command-line interface for repeatable CSV workflows.
+A named-user agricultural market intelligence application for validating crop-price observations, exploring market history, comparing transparent time-series baselines, managing investigation cases, and exporting reproducible forecasts. The product includes a Streamlit dashboard, OpenID Connect sign-in, PostgreSQL-backed role-based case management, and a command-line interface for repeatable CSV workflows.
 
 > **Data integrity notice:** the built-in dataset is synthetic demonstration data. It is not sourced from Agmarknet or a live mandi feed. Do not use demo values for procurement, trading, or operational decisions. Upload verified observations with documented provenance before interpreting forecasts.
 
 ## Capabilities
 
-- Import CSV observations using canonical fields or common Agmarknet-style aliases.
+- Import CSV observations using canonical fields or common Agmarknet-style aliases, with a 25 MB interactive upload limit and shared validation.
 - Validate dates, labels, positive finite prices, units, and duplicate observations.
 - Select a single crop, market, and price unit for each forecast.
 - Aggregate observations to daily, weekly, monthly, or quarterly frequency.
@@ -17,8 +17,10 @@ A Python application for validating crop-price observations, exploring market hi
 - Build price momentum, moving-average, return-volatility, coefficient-of-variation, and drawdown diagnostics.
 - Flag unusual period returns with a modified robust z-score for analyst review.
 - Compare same-commodity, same-unit market scorecards.
-- Choose empirical residual-band coverage (80%, 90%, or 95%) and download forecasts and market scorecards.
+- Choose empirical residual-band coverage (80%, 90%, or 95%) and download spreadsheet-safe CSV exports.
 - Run repeatable forecasts from scripts or the command line.
+- Authenticate named users through an OIDC identity provider and enforce PostgreSQL-backed roles.
+- Register investigation cases, assign investigators, record notes, and retain a case-event audit history.
 
 ## Quick start
 
@@ -30,10 +32,12 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
+$env:CROP_ENV = "development"
+$env:CROP_AUTH_MODE = "disabled"
 python -m streamlit run app.py
 ```
 
-For macOS or Linux, activate the environment with `source .venv/bin/activate` after creating it. Streamlit prints the local dashboard URL when it starts. The default dataset is deterministic and synthetic so that the interface can be explored without a data connection.
+For macOS or Linux, activate the environment with `source .venv/bin/activate` after creating it. Streamlit prints the local dashboard URL when it starts. The explicit development bypass permits dashboard exploration without an OIDC provider, but disables investigation case management. For named-user authentication and PostgreSQL cases, follow [the authentication and cases guide](docs/authentication-and-cases.md). The default dataset is deterministic and synthetic so that the forecasting interface can be explored without a data connection.
 
 ## Input data contract
 
@@ -132,7 +136,14 @@ crop_engine.service
       +--> crop_engine.metrics      holdout and rolling evaluation metrics
       +--> crop_engine.analytics    price risk, anomaly, and market scorecards
       +--> crop_engine.reporting    SHA-256 provenance and JSON audit reports
+      +--> crop_engine.auth         verified OIDC identity to named-user mapping
+      +--> crop_engine.permissions  role and case-scope enforcement
+      +--> crop_engine.case_service case lifecycle, notes, and event audit
+      +--> crop_engine.database     PostgreSQL engine and session lifecycle
       +--> crop_engine.sample_data  deterministic synthetic demo generator
+
+PostgreSQL / Alembic
+      +--> users, investigation_cases, case_notes, case_events
 ```
 
 The forecasting core is independent of Streamlit:
@@ -157,7 +168,7 @@ print(result.forecast)
 
 ## Setup, configuration, and security
 
-No API key or external service is required. `.env.example` documents that no secrets are required by the current release. The Streamlit configuration sets a 25 MB upload cap and disables anonymous usage-stat collection. Keep confidential datasets and credentials out of Git; `.gitignore` excludes common local secrets and generated outputs.
+The full application requires a PostgreSQL database and an OIDC identity provider. Configure credentials in `.env` and `.streamlit/secrets.toml`; never commit either file. The Compose profile provisions PostgreSQL, applies Alembic migrations, and uses separate owner/migration and restricted runtime database accounts. The Streamlit configuration retains a 25 MB upload cap and disables anonymous usage-stat collection.
 
 Install application dependencies with `python -m pip install -r requirements.txt`. Install test and lint tools with `python -m pip install -r requirements-dev.txt`.
 
@@ -174,9 +185,9 @@ GitHub Actions runs lint, formatting, tests, and compilation on Python 3.11, 3.1
 
 ## Deployment
 
-This is a standard Streamlit application. On a Streamlit-compatible host, connect this repository, select `app.py` as the entry point, use Python 3.11 or newer, and install `requirements.txt`. Configure access control and upload limits for the deployment environment. Do not allow public uploads of confidential datasets.
+See [the deployment guide](docs/deployment.md) and [authentication and case-management guide](docs/authentication-and-cases.md) for PostgreSQL-backed startup, OIDC configuration, database migrations, case RBAC, health checks, and production access-control guidance. The container runs as a non-root user, uses a read-only root filesystem, and binds to localhost by default through Compose.
 
-No hosting provider, domain, cloud resource, or paid deployment was provisioned by this repository update. There is no live URL.
+The repository provides deployment configuration but does not provision an identity-provider tenant, production credentials, cloud account, DNS, TLS certificate, or public endpoint. No live deployment URL is claimed.
 
 ## Troubleshooting
 
@@ -190,7 +201,9 @@ No hosting provider, domain, cloud resource, or paid deployment was provisioned 
 
 ## Scope and limitations
 
-This repository delivers an advanced, validated baseline analytics and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.
+The current package version is `1.4.0` (development). Read [the architecture notes](docs/architecture.md) and [the security policy](SECURITY.md) before operating a hosted instance.
+
+This repository delivers an advanced, validated baseline analytics and forecasting application with named-user OIDC authentication, PostgreSQL-backed RBAC and investigation cases. It is not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, scheduled retraining, and model-performance monitoring are not enabled or claimed.
 
 
 ## Advanced decision intelligence lab (1.3.0)
@@ -203,6 +216,7 @@ The Streamlit multipage navigation now includes the Advanced Decision Intelligen
 - Align only periods where both markets have observed prices. Missing market periods are not forward-filled for linkage calculations.
 - Review price-level correlation, percentage-return correlation, rolling return correlation, latest relative price spread, and exploratory lead/lag correlation.
 - Positive lead/lag values mean Market A returns have their strongest correlation with later Market B returns. Negative values indicate the reverse.
+- Lag candidates are evaluated on the regular calendar grid so missing periods do not become adjacent observations. Each candidate must have at least six valid aligned return pairs by default; scorecards expose the selected sample count as `strongest_lead_lag_observations` and label insufficient samples separately.
 - Export the full pairwise linkage scorecard and inspect a selected pair's common history.
 
 The relative spread is calculated as (Market A price / Market B price - 1) × 100. Correlation and lead/lag values describe co-movement only. They do not establish causality, price transmission, collusion, or arbitrage opportunities. A usable trade comparison would also require verified quality, location, arrival timing, transport, taxes, fees, and transaction costs.

@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crop_engine}
+      POSTGRES_USER: crop_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Set POSTGRES_OWNER_PASSWORD in .env}
+      CROP_APP_PASSWORD: ${CROP_APP_PASSWORD:?Set CROP_APP_PASSWORD in .env}
+    volumes:
+      - crop_postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crop_owner -d ${POSTGRES_DB:-crop_engine}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: crop-engine:1.5.0
+    restart: "no"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      DATABASE_URL: postgresql+psycopg://crop_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-crop_engine}
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      disable: true
+
+  crop-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: crop-engine:1.5.0
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      CROP_ENV: ${CROP_ENV:-production}
+      CROP_AUTH_MODE: ${CROP_AUTH_MODE:-oidc}
+      CROP_BOOTSTRAP_ADMIN_EMAIL: ${CROP_BOOTSTRAP_ADMIN_EMAIL:?Set CROP_BOOTSTRAP_ADMIN_EMAIL in .env}
+      DATABASE_URL: postgresql+psycopg://crop_app:${CROP_APP_PASSWORD}@db:5432/${POSTGRES_DB:-crop_engine}
+    volumes:
+      - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  crop_postgres_data:

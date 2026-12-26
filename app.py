@@ -13,7 +13,9 @@ from crop_engine.analytics import (
     build_price_analytics,
     detect_price_anomalies,
 )
-from crop_engine.data import DataValidationError, normalize_price_data
+from crop_engine.auth_ui import require_current_user
+from crop_engine.data import DataValidationError, normalize_price_data, read_price_csv
+from crop_engine.exports import safe_csv_bytes
 from crop_engine.forecasting import MODEL_NAMES
 from crop_engine.reporting import build_forecast_audit_report
 from crop_engine.sample_data import generate_demo_data
@@ -25,6 +27,8 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+current_user = require_current_user(st)
 
 st.markdown(
     """
@@ -84,9 +88,7 @@ try:
             "Upload verified source data before operational use."
         )
     else:
-        if uploaded_file is not None and uploaded_file.size > 25 * 1024 * 1024:
-            raise DataValidationError("The uploaded file exceeds the 25 MB limit.")
-        prices = normalize_price_data(pd.read_csv(uploaded_file))
+        prices = read_price_csv(uploaded_file, max_bytes=25 * 1024 * 1024)
 except (DataValidationError, pd.errors.ParserError, UnicodeError, ValueError) as exc:
     st.error(f"Data could not be loaded: {exc}")
     st.stop()
@@ -332,7 +334,7 @@ with forecast_lab:
         )
         st.download_button(
             "Download forecast CSV",
-            data=result.forecast.to_csv(index=False).encode("utf-8"),
+            data=safe_csv_bytes(result.forecast),
             file_name=f"{commodity.lower()}_{market.lower()}_forecast.csv".replace(" ", "_"),
             mime="text/csv",
             use_container_width=True,
@@ -461,7 +463,7 @@ with market_intelligence:
     st.dataframe(scorecard, use_container_width=True, hide_index=True)
     st.download_button(
         "Download market scorecard",
-        data=market_scorecard.to_csv(index=False).encode("utf-8"),
+        data=safe_csv_bytes(market_scorecard),
         file_name=f"{commodity.lower()}_market_scorecard.csv".replace(" ", "_"),
         mime="text/csv",
     )

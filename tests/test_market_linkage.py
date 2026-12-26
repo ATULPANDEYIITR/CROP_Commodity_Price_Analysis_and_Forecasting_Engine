@@ -4,6 +4,8 @@ import pytest
 
 from crop_engine.data import DataValidationError
 from crop_engine.market_linkage import (
+    _lead_lag_correlations,
+    _market_panel,
     build_market_linkage_scorecard,
     build_market_pair_history,
 )
@@ -43,6 +45,7 @@ def test_scorecard_compares_each_market_pair_and_keeps_common_coverage() -> None
     assert (result["shared_price_periods"] == 36).all()
     assert result["latest_common_date"].eq("2025-12-01").all()
     assert result["return_correlation"].between(-1, 1).all()
+    assert (result["strongest_lead_lag_observations"] >= 6).all()
 
 
 def test_pair_history_does_not_fill_missing_market_prices() -> None:
@@ -111,3 +114,55 @@ def test_positive_lag_means_market_a_leads_market_b() -> None:
     assert pair["market_b"] == "Beta"
     assert pair["strongest_lead_lag_periods"] == 1
     assert pair["lead_lag_direction"] == "Alpha leads Beta"
+    assert pair["strongest_lead_lag_observations"] >= 6
+
+
+def test_lag_candidates_below_minimum_pair_count_are_excluded() -> None:
+    dates = pd.date_range("2024-01-01", periods=9, freq="MS")
+    returns_a = np.array([0.01, 0.03, -0.02, 0.04, 0.05, -0.01, 0.02, -0.03])
+    returns_b = np.array([0.06, -0.04, 0.03, 0.02, *returns_a[:4]])
+    prices_a = np.concatenate(([1000.0], 1000.0 * np.cumprod(1.0 + returns_a)))
+    prices_b = np.concatenate(([1100.0], 1100.0 * np.cumprod(1.0 + returns_b)))
+    records = []
+    for market, prices_for_market in (("Alpha", prices_a), ("Beta", prices_b)):
+        records.extend(
+            {
+                "date": date,
+                "commodity": "Wheat",
+                "market": market,
+                "price": float(price),
+                "unit": "INR/quintal",
+            }
+            for date, price in zip(dates, prices_for_market, strict=True)
+        )
+    result = build_market_linkage_scorecard(
+        pd.DataFrame(records),
+        "Wheat",
+        "INR/quintal",
+        max_lag=4,
+        min_observations=6,
+    )
+    pair = result.iloc[0]
+    # Four-period offsets have only four valid pairs and must not qualify.
+    assert abs(pair["strongest_lead_lag_periods"]) <= 2
+    assert pair["strongest_lead_lag_observations"] >= 6
+
+
+def test_lag_analysis_preserves_gaps_on_the_regular_calendar_grid() -> None:
+    data = market_data(periods=36)
+    data = data.loc[~((data["market"] == "Beta") & (data["date"] == pd.Timestamp("2024-01-01")))]
+    panel = _market_panel(data, "Wheat", "INR/quintal", "MS")
+    regular_returns = panel.pct_change(fill_method=None) * 100
+    expected = _lead_lag_correlations(regular_returns, "Alpha", "Beta", 2, 6)
+    result = build_market_linkage_scorecard(
+        data,
+        "Wheat",
+        "INR/quintal",
+        frequency="MS",
+        max_lag=2,
+        min_observations=6,
+    )
+    pair = result.loc[result["market_a"].eq("Alpha") & result["market_b"].eq("Beta")].iloc[0]
+    chosen = max(expected, key=lambda item: abs(item[1]))
+    assert pair["strongest_lead_lag_periods"] == chosen[0]
+    assert pair["strongest_lead_lag_observations"] == chosen[2]
