@@ -114,8 +114,50 @@ def normalize_price_data(frame: pd.DataFrame) -> pd.DataFrame:
     return data.sort_values(key_columns, kind="stable").reset_index(drop=True)
 
 
-def read_price_csv(source: str | Path | IO[str] | IO[bytes]) -> pd.DataFrame:
-    """Read a CSV file or file-like object and validate its price records."""
+def _source_size_bytes(source: str | Path | IO[str] | IO[bytes]) -> int | None:
+    """Return a source's byte size when it can be determined without consuming it."""
+    if isinstance(source, (str, Path)):
+        try:
+            return Path(source).stat().st_size
+        except OSError:
+            return None
+
+    declared_size = getattr(source, "size", None)
+    if isinstance(declared_size, int) and not isinstance(declared_size, bool):
+        return declared_size
+
+    try:
+        if source.seekable():
+            position = source.tell()
+            source.seek(0, 2)
+            size = source.tell()
+            source.seek(position)
+            return int(size)
+    except (AttributeError, OSError, ValueError):
+        return None
+    return None
+
+
+def read_price_csv(
+    source: str | Path | IO[str] | IO[bytes],
+    *,
+    max_bytes: int | None = None,
+) -> pd.DataFrame:
+    """Read a CSV file or file-like object and validate its price records.
+
+    max_bytes is optional so command-line and library callers retain their
+    existing behaviour. Interactive upload surfaces should set an explicit limit.
+    File-like source positions are preserved while their size is inspected.
+    """
+    if max_bytes is not None:
+        if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes < 1:
+            raise ValueError("max_bytes must be a positive integer.")
+        source_size = _source_size_bytes(source)
+        if source_size is not None and source_size > max_bytes:
+            raise DataValidationError(
+                f"CSV input is {source_size:,} bytes and exceeds the configured "
+                f"{max_bytes:,}-byte limit."
+            )
     try:
         raw = pd.read_csv(source)
     except (OSError, UnicodeError, pd.errors.ParserError, ValueError) as exc:
