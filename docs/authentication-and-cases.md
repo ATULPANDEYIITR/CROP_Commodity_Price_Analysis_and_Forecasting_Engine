@@ -145,13 +145,15 @@ The current release does not store file attachments, evidence images, or uploade
 
 ## 7. Database migrations and database accounts
 
-Migrations are stored in migrations/ and managed by Alembic:
+Migrations are stored in migrations/ and managed by Alembic. In the Docker Compose deployment, reapply/check them through the one-shot owner-credential migrator service:
 
 ~~~bash
-python -m alembic upgrade head
-python -m alembic current
-python -m alembic check
+docker compose run --rm migrate
+docker compose run --rm migrate python -m alembic current
+docker compose run --rm migrate python -m alembic check
 ~~~
+
+For a standalone development database, set DATABASE_URL to a database-owner connection string and run the same Alembic commands locally. The application runtime connection must never be used for migrations.
 
 Compose uses two PostgreSQL accounts:
 
