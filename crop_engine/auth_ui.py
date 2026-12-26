@@ -69,7 +69,7 @@ def require_current_user(streamlit: Any = st) -> User | None:
         streamlit.button("Sign in with organization account", on_click=streamlit.login)
         streamlit.stop()
 
-    claims = identity.to_dict()
+    claims = dict(identity)
     try:
         with session_scope(database_url()) as session:
             user = sync_oidc_user(
