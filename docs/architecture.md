@@ -2,7 +2,7 @@
 
 ## Runtime components
 
-\`\`\`text
+```text
 Browser
   |
   v
@@ -33,9 +33,9 @@ Streamlit application (app.py)
   |
   +--> crop_engine.exports
          Spreadsheet-safe CSV serialization
-\`\`\`
+```
 
-The CLI in \`main.py\` and \`crop_engine.cli\` uses the same data and forecasting modules. The forecasting engine does not depend on Streamlit.
+The CLI in `main.py` and `crop_engine.cli` uses the same data and forecasting modules. The forecasting engine does not depend on Streamlit.
 
 ## Data flow
 
