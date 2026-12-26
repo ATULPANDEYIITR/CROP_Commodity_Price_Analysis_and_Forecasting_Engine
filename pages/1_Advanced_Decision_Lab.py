@@ -116,7 +116,11 @@ with linkage_tab:
             metrics[0].metric("Return correlation", f"{chosen['return_correlation']:.3f}")
             metrics[1].metric("Price correlation", f"{chosen['price_correlation']:.3f}")
             metrics[2].metric("Latest relative spread", f"{chosen['relative_spread_pct']:+.2f}%")
-            metrics[3].metric("Lead / lag", str(chosen["strongest_lead_lag_periods"]))
+            metrics[3].metric(
+                "Lead / lag signal",
+                str(chosen["lead_lag_direction"]),
+                f"{int(chosen['strongest_lead_lag_observations'])} aligned return pairs",
+            )
         st.markdown(f"#### {market_a} vs {market_b}")
         price_chart = go.Figure()
         price_chart.add_trace(
