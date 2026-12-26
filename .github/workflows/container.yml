@@ -50,7 +50,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build production image
-        run: docker compose build --pull crop-engine
+        run: docker compose build --pull
 
       - name: Verify restricted PostgreSQL-backed Compose runtime
         shell: bash
