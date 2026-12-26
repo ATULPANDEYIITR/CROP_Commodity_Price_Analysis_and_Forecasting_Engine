@@ -23,31 +23,43 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Build production image
-        run: docker build --pull --tag crop-engine:ci .
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
 
-      - name: Verify non-root container and HTTP health
+      - name: Build production image
+        run: docker compose build --pull crop-engine
+
+      - name: Verify restricted Compose runtime and HTTP health
         shell: bash
         run: |
           set -euo pipefail
-          container_id="$(docker run --detach --publish 127.0.0.1:8501:8501 crop-engine:ci)"
           cleanup() {
-            docker logs "$container_id" || true
-            docker rm --force "$container_id" >/dev/null 2>&1 || true
+            docker compose logs || true
+            docker compose down --remove-orphans || true
           }
           trap cleanup EXIT
+
+          docker compose up --detach
+          container_id="$(docker compose ps --quiet crop-engine)"
+          test -n "$container_id"
 
           configured_user="$(docker inspect --format '{{.Config.User}}' "$container_id")"
           test "$configured_user" = "10001:10001"
 
+          readonly_root="$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$container_id")"
+          test "$readonly_root" = "true"
+
+          dropped_caps="$(docker inspect --format '{{json .HostConfig.CapDrop}}' "$container_id")"
+          test "$dropped_caps" = '["ALL"]'
+
           for attempt in $(seq 1 45); do
             if curl --fail --silent http://127.0.0.1:8501/_stcore/health >/dev/null; then
-              echo "Streamlit health endpoint is responding."
+              echo "Compose application is healthy with the expected runtime restrictions."
               exit 0
             fi
             sleep 2
           done
 
           echo "Application did not become healthy within 90 seconds."
-          docker logs "$container_id"
+          docker compose logs
           exit 1
