@@ -35,6 +35,7 @@ def upgrade() -> None:
     op.execute(
         "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO crop_app"
     )
+    op.execute("REVOKE UPDATE, DELETE ON user_events FROM crop_app")
 
 
 def downgrade() -> None:
