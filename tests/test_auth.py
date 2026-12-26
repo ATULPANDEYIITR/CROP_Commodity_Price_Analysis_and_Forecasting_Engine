@@ -7,6 +7,7 @@ from crop_engine.auth import (
     AuthenticationError,
     UserManagementError,
     create_pending_user,
+    list_user_events,
     set_user_enabled,
     sync_oidc_user,
     update_user_role,
@@ -179,3 +180,21 @@ def test_last_enabled_admin_cannot_be_demoted_or_disabled(
         assert "cannot disable your own" in str(exc)
     else:
         raise AssertionError("Administrator disabled their own account.")
+
+
+def test_account_administration_changes_are_audited(db_session: Session, users) -> None:
+    admin = users["admin"]
+    pending = create_pending_user(
+        db_session,
+        admin,
+        email="audited@example.test",
+        role="viewer",
+    )
+    update_user_role(db_session, admin, pending.id, "investigator")
+    set_user_enabled(db_session, admin, pending.id, False)
+    events = list_user_events(db_session, admin, pending.id)
+    assert {event.event_type for event in events} == {
+        "user_provisioned",
+        "user_role_changed",
+        "user_disabled",
+    }
