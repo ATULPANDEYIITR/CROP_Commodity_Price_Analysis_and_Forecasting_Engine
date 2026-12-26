@@ -112,6 +112,8 @@ def upgrade() -> None:
         "ALTER DEFAULT PRIVILEGES FOR ROLE crop_owner IN SCHEMA public "
         "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO crop_app"
     )
+    # Notes and audit-event tables are append-only for the application role.
+    op.execute("REVOKE UPDATE, DELETE ON case_notes, case_events FROM crop_app")
 
 
 def downgrade() -> None:
