@@ -8,6 +8,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from crop_engine.auth_ui import require_current_user
 from crop_engine.analytics import (
     build_market_scorecard,
     build_price_analytics,
@@ -26,6 +27,8 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+current_user = require_current_user(st)
 
 st.markdown(
     """
