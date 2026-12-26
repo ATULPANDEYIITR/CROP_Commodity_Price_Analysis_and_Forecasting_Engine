@@ -1,3 +1,24 @@
+## 1.5.0 (unreleased) - 2026-12-26
+
+### Added
+- Named-user authentication using Streamlit native OIDC with issuer/subject mapping, verified-email checks, and token timestamp validation.
+- PostgreSQL-backed user registry, role assignments, account enable/disable controls, and pending-user provisioning.
+- Role-based investigation cases with ownership and assignment visibility, status/priority lifecycle, investigator assignment, notes, and case-event audit history.
+- SQLAlchemy models, Alembic migration, PostgreSQL session management, and optimistic concurrency versioning for case updates.
+- Separate PostgreSQL owner/migration and restricted runtime database accounts.
+- Docker Compose PostgreSQL service with persistent storage and migration-before-app startup.
+- PostgreSQL migration/runtime-role integration checks in the Python CI matrix.
+
+### Security
+- Fail closed when OIDC or PostgreSQL is not configured.
+- Require an explicit development-only environment flag for authentication bypass; case management remains disabled in bypass mode.
+- Prevent open self-registration, block disabled accounts, and protect the last enabled administrator.
+- Enforce case permissions within service functions, not only in the Streamlit UI.
+
+### Scope
+- Case file attachments and evidence uploads are not implemented.
+- A production identity-provider tenant, credentials, cloud database, public hostname, TLS certificate, or public app deployment are not provisioned by this release.
+
 ## 1.4.0 (unreleased) - 2026-12-26
 
 ### Added
