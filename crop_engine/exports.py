@@ -1,7 +1,5 @@
 """Safe CSV exports for data that may contain user-controlled text."""
 
-from __future__ import annotations
-
 import pandas as pd
 
 
