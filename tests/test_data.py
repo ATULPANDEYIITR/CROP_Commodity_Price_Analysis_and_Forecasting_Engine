@@ -76,3 +76,38 @@ def test_rejects_ambiguous_price_aliases() -> None:
     frame["price"] = [2500, 2400]
     with pytest.raises(DataValidationError, match="Ambiguous column mapping"):
         normalize_price_data(frame)
+
+
+def test_csv_reader_rejects_upload_above_configured_size() -> None:
+    from io import BytesIO
+
+    source = BytesIO(b"date,commodity,market,price\n2024-01-01,Wheat,Lucknow,2200\n")
+    with pytest.raises(DataValidationError, match="exceeds the configured"):
+        read_price_csv(source, max_bytes=10)
+
+
+def test_csv_reader_preserves_file_position_when_checking_size() -> None:
+    from io import BytesIO
+
+    payload = b"date,commodity,market,price\n2024-01-01,Wheat,Lucknow,2200\n"
+    source = BytesIO(payload)
+    source.seek(0)
+    result = read_price_csv(source, max_bytes=len(payload))
+    assert len(result) == 1
+    assert source.tell() == len(payload)
+
+
+@pytest.mark.parametrize("max_bytes", [0, -1, True, 1.5])
+def test_csv_reader_rejects_invalid_size_limits(max_bytes: object) -> None:
+    from io import BytesIO
+
+    source = BytesIO(b"date,commodity,market,price\n2024-01-01,Wheat,Lucknow,2200\n")
+    with pytest.raises(ValueError, match="positive integer"):
+        read_price_csv(source, max_bytes=max_bytes)  # type: ignore[arg-type]
+
+
+def test_csv_reader_reports_empty_or_malformed_input() -> None:
+    from io import StringIO
+
+    with pytest.raises(DataValidationError, match="Could not read CSV"):
+        read_price_csv(StringIO(""))
