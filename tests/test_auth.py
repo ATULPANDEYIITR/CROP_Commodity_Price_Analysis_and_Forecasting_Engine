@@ -198,3 +198,42 @@ def test_account_administration_changes_are_audited(db_session: Session, users) 
         "user_role_changed",
         "user_disabled",
     }
+
+
+def test_bootstrap_email_cannot_escalate_a_preprovisioned_non_admin(
+    db_session: Session, users: dict[str, User]
+) -> None:
+    pending = create_pending_user(
+        db_session,
+        users["admin"],
+        email="bootstrap@example.test",
+        role="investigator",
+    )
+    try:
+        sync_oidc_user(
+            db_session,
+            claims("bootstrap@example.test", subject="bootstrap-subject"),
+            bootstrap_admin_email="bootstrap@example.test",
+            now=1_800_000_000,
+        )
+    except AuthenticationError as exc:
+        assert "explicitly change its role" in str(exc)
+    else:
+        raise AssertionError("Bootstrap login escalated a pre-provisioned investigator.")
+    assert pending.role == "investigator"
+
+
+def test_bootstrap_admin_is_not_recreated_after_initial_admin_exists(
+    db_session: Session, users: dict[str, User]
+) -> None:
+    try:
+        sync_oidc_user(
+            db_session,
+            claims("second-admin@example.test", subject="second-subject"),
+            bootstrap_admin_email="second-admin@example.test",
+            now=1_800_000_000,
+        )
+    except AuthenticationError as exc:
+        assert "already initialized" in str(exc)
+    else:
+        raise AssertionError("A second implicit bootstrap administrator was created.")
