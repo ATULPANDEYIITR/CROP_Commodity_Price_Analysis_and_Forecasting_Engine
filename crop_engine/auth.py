@@ -39,7 +39,9 @@ def normalize_email(value: str) -> str:
     return email
 
 
-def validate_oidc_claims(claims: Mapping[str, object], *, now: int | None = None) -> dict[str, str | int]:
+def validate_oidc_claims(
+    claims: Mapping[str, object], *, now: int | None = None
+) -> dict[str, str | int]:
     """Validate required OIDC claims before they are used as an account identity."""
     issuer = claims.get("iss")
     subject = claims.get("sub")
@@ -48,8 +50,12 @@ def validate_oidc_claims(claims: Mapping[str, object], *, now: int | None = None
     issued_at = claims.get("iat")
     expires_at = claims.get("exp")
 
-    if not all(isinstance(value, str) and value.strip() for value in (issuer, subject, email_value)):
-        raise AuthenticationError("The identity provider did not return issuer, subject, and email.")
+    if not all(
+        isinstance(value, str) and value.strip() for value in (issuer, subject, email_value)
+    ):
+        raise AuthenticationError(
+            "The identity provider did not return issuer, subject, and email."
+        )
     if email_verified is not True:
         raise AuthenticationError("The identity provider must assert email_verified=true.")
     if (
@@ -108,7 +114,9 @@ def sync_oidc_user(
     try:
         bootstrap_email = normalize_email(bootstrap_admin_email) if bootstrap_admin_email else None
     except UserManagementError as exc:
-        raise AuthenticationError("The configured bootstrap administrator email is invalid.") from exc
+        raise AuthenticationError(
+            "The configured bootstrap administrator email is invalid."
+        ) from exc
 
     user = session.scalar(
         select(User).where(User.oidc_issuer == issuer, User.oidc_subject == subject)
@@ -174,7 +182,9 @@ def sync_oidc_user(
         session.flush()
     except IntegrityError as exc:
         session.rollback()
-        raise AuthenticationError("This identity is already linked to another CROP account.") from exc
+        raise AuthenticationError(
+            "This identity is already linked to another CROP account."
+        ) from exc
     return user
 
 
