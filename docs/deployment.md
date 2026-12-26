@@ -72,10 +72,10 @@ The application container:
 - Uses a read-only root filesystem and a small writable /tmp.
 - Drops Linux capabilities and enables no-new-privileges.
 - Binds to host localhost only by default.
-- Waits for PostgreSQL health and runs Alembic migrations before launching Streamlit.
+- Waits for PostgreSQL health, runs Alembic in a separate one-shot migrator container using `crop_owner`, then starts Streamlit with only the restricted `crop_app` connection.
 - Uses crop_app for runtime PostgreSQL access.
 
-The PostgreSQL container uses crop_owner for database initialization and migrations. A database initialization script creates crop_app as a separate login role. The migration grants schema usage and table DML to crop_app; it does not grant that runtime account schema ownership or migration privileges.
+The PostgreSQL container uses crop_owner for database initialization. A database initialization script creates crop_app as a separate login role. A short-lived `migrate` service receives the crop_owner URL and applies Alembic upgrades. The long-running `crop-engine` service receives only the crop_app URL; the migration credential is not in its environment. The migration grants schema usage and table DML to crop_app; it does not grant that runtime account schema ownership or migration privileges.
 
 The database port is not published on the host. A named Docker volume, crop_postgres_data, persists PostgreSQL data between container replacements.
 
@@ -100,7 +100,7 @@ For a hosted environment, update OIDC redirect_uri to the production URL and reg
 
 ## 5. Database migrations
 
-The container runs migrations using MIGRATION_DATABASE_URL, which points to crop_owner. The Streamlit process uses DATABASE_URL, which points to crop_app. For manual migration operations, connect with the owner/migration credential:
+The one-shot `migrate` service uses DATABASE_URL pointed at crop_owner. The Streamlit process uses DATABASE_URL pointed at crop_app. For manual migration operations, connect with the owner/migration credential:
 
 ~~~bash
 DATABASE_URL='postgresql+psycopg://crop_owner:OWNER_PASSWORD@localhost:5432/crop_engine' python -m alembic upgrade head
