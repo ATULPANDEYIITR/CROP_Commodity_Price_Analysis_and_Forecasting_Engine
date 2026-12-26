@@ -108,7 +108,7 @@ Open Investigation Case Management → User administration as an administrator.
 
 There is no open self-registration. Unknown email addresses are denied. An email already linked to a different OIDC subject cannot be rebound through normal login. Disabled accounts remain in the database for audit continuity but cannot sign in.
 
-An administrator can change roles or disable an account. CROP prevents disabling or demoting the last enabled administrator and prevents an administrator from disabling their own active account.
+An administrator can change roles or disable an account. CROP prevents disabling or demoting the last enabled administrator and prevents an administrator from disabling their own active account. The bootstrap administrator email can create only the first administrator; it cannot elevate an existing non-admin account or recreate a second bootstrap administrator.
 
 ## 5. Role and permission matrix
 
