@@ -144,7 +144,8 @@ with tabs[tab_index]:
             st.write("Tags: " + ", ".join(chosen_case.tags))
 
         can_edit = (
-            user.role in {"admin", "reviewer"}
+            user.role == "admin"
+            or (user.role == "reviewer" and chosen_case.status != "archived")
             or (
                 user.role == "investigator"
                 and (chosen_case.created_by_id == user.id or chosen_case.assigned_to_id == user.id)
