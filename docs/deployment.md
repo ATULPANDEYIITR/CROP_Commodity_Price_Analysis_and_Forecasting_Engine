@@ -100,15 +100,15 @@ For a hosted environment, update OIDC redirect_uri to the production URL and reg
 
 ## 5. Database migrations
 
-The one-shot `migrate` service uses DATABASE_URL pointed at crop_owner. The Streamlit process uses DATABASE_URL pointed at crop_app. The application role has SELECT/INSERT/UPDATE on users and cases and SELECT/INSERT on notes and audit events; it has no DELETE privilege and no access to alembic_version. For manual migration operations, connect with the owner/migration credential:
+The one-shot `migrate` service uses DATABASE_URL pointed at crop_owner. The Streamlit process uses DATABASE_URL pointed at crop_app. The application role has SELECT/INSERT/UPDATE on users and cases and SELECT/INSERT on notes and audit events; it has no DELETE privilege and no access to alembic_version. To explicitly rerun or inspect migrations, use the one-shot Compose migrator; the database port is intentionally not published to the host:
 
 ~~~bash
-DATABASE_URL='postgresql+psycopg://crop_owner:OWNER_PASSWORD@localhost:5432/crop_engine' python -m alembic upgrade head
-python -m alembic current
-python -m alembic check
+docker compose run --rm migrate
+docker compose run --rm migrate python -m alembic current
+docker compose run --rm migrate python -m alembic check
 ~~~
 
-Never put the owner credential into the Streamlit runtime's DATABASE_URL.
+The migrator receives the owner connection internally. Never put the owner credential into the Streamlit runtime's DATABASE_URL.
 
 ## 6. Database backup and restore
 
