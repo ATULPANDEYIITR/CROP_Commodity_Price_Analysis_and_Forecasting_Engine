@@ -27,6 +27,15 @@ def test_postgres_migration_and_restricted_runtime_role() -> None:
                 text("SELECT has_table_privilege(current_user, 'case_events', 'DELETE')")
             )
             assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'case_notes', 'UPDATE')")
+            )
+            assert not connection.scalar(
+                text("SELECT has_table_privilege(current_user, 'case_notes', 'DELETE')")
+            )
+            assert not connection.scalar(
+                text("SELECT has_schema_privilege(current_user, 'public', 'CREATE')")
+            )
+            assert not connection.scalar(
                 text("SELECT has_table_privilege(current_user, 'user_events', 'UPDATE')")
             )
             assert not connection.scalar(
