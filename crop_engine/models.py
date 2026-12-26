@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -78,7 +78,7 @@ class InvestigationCase(Base):
     commodity: Mapped[str | None] = mapped_column(String(120))
     market: Mapped[str | None] = mapped_column(String(160))
     price_unit: Mapped[str | None] = mapped_column(String(80))
-    incident_date: Mapped[datetime | None] = mapped_column(Date)
+    incident_date: Mapped[date | None] = mapped_column(Date)
     source_reference: Mapped[str | None] = mapped_column(String(500))
     tags: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     created_by_id: Mapped[UUID] = mapped_column(
