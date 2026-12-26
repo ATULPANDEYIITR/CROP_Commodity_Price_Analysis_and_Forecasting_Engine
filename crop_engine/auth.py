@@ -53,13 +53,15 @@ def validate_oidc_claims(claims: Mapping[str, object], *, now: int | None = None
     if email_verified is not True:
         raise AuthenticationError("The identity provider must assert email_verified=true.")
     if (
-        not isinstance(issued_at, int)
+        not isinstance(issued_at, (int, float))
         or isinstance(issued_at, bool)
-        or not isinstance(expires_at, int)
+        or not isinstance(expires_at, (int, float))
         or isinstance(expires_at, bool)
     ):
         raise AuthenticationError("The identity token is missing valid iat/exp timestamps.")
 
+    issued_at = int(issued_at)
+    expires_at = int(expires_at)
     current_time = int(time.time()) if now is None else now
     if expires_at <= current_time:
         raise AuthenticationError("Your identity token has expired. Sign in again.")
@@ -103,7 +105,10 @@ def sync_oidc_user(
     email = str(identity["email"])
     display_name = str(identity["display_name"])
     current = datetime.now(UTC) if now is None else datetime.fromtimestamp(now, UTC)
-    bootstrap_email = normalize_email(bootstrap_admin_email) if bootstrap_admin_email else None
+    try:
+        bootstrap_email = normalize_email(bootstrap_admin_email) if bootstrap_admin_email else None
+    except UserManagementError as exc:
+        raise AuthenticationError("The configured bootstrap administrator email is invalid.") from exc
 
     user = session.scalar(
         select(User).where(User.oidc_issuer == issuer, User.oidc_subject == subject)
