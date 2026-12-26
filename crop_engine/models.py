@@ -15,6 +15,7 @@ from sqlalchemy import (
     JSON,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -35,11 +36,12 @@ class User(Base):
             "role IN ('admin', 'investigator', 'reviewer', 'viewer')",
             name="ck_users_role",
         ),
+        UniqueConstraint("email", name="uq_users_email"),
         Index("uq_users_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
     display_name: Mapped[str | None] = mapped_column(String(200))
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="viewer")
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -63,6 +65,7 @@ class InvestigationCase(Base):
             "priority IN ('low', 'medium', 'high', 'critical')",
             name="ck_cases_priority",
         ),
+        UniqueConstraint("case_number", name="uq_investigation_cases_case_number"),
         Index("ix_cases_status_priority_updated", "status", "priority", "updated_at"),
         Index("ix_cases_created_by", "created_by_id"),
         Index("ix_cases_assigned_to", "assigned_to_id"),
@@ -70,7 +73,7 @@ class InvestigationCase(Base):
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    case_number: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    case_number: Mapped[str] = mapped_column(String(32), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="open")
