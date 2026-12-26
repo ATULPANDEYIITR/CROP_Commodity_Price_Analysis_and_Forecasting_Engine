@@ -1,148 +1,179 @@
 # Deployment guide
 
-## Deployment status
+## Deployment profile
 
-The repository contains a container build and a Docker Compose deployment definition. These files make the application reproducibly buildable and runnable, but they do not create a cloud account, domain, identity provider, managed database, or public endpoint.
+CROP is a Streamlit application with named-user OIDC login, PostgreSQL-backed roles, and persistent investigation cases. The repository provides a Docker Compose deployment profile that starts PostgreSQL and the application together.
 
-The application is currently a stateless Streamlit analytics workspace. Uploaded CSV files are processed in the active app session; they are not persisted in a database. The built-in demonstration dataset is synthetic.
+The deployment is not a public launch by itself. You must configure an OIDC provider, deploy behind an HTTPS authentication-aware reverse proxy or approved access gateway, and supply real secrets outside Git.
 
-## 1. Local Docker deployment
+## 1. Prepare configuration
+
+Copy the environment example:
+
+~~~bash
+cp .env.example .env
+~~~
+
+Generate two separate URL-safe passwords:
+
+~~~bash
+openssl rand -hex 32
+openssl rand -hex 32
+~~~
+
+Set POSTGRES_OWNER_PASSWORD and CROP_APP_PASSWORD in .env with different values. Set CROP_BOOTSTRAP_ADMIN_EMAIL to the exact verified email address of the initial administrator. Keep CROP_ENV=production and CROP_AUTH_MODE=oidc.
+
+Create OIDC secrets:
+
+~~~bash
+cp .streamlit/secrets.example.toml .streamlit/secrets.toml
+~~~
+
+Configure the OIDC client ID, client secret, discovery URL, redirect URI, and a strong cookie_secret in .streamlit/secrets.toml. Register the exact redirect URI with the identity provider. See [the authentication and cases guide](authentication-and-cases.md).
+
+Both .env and .streamlit/secrets.toml are excluded from Git. The Docker build context excludes the live secrets file and Compose mounts it read-only.
+
+## 2. Start PostgreSQL and CROP
 
 Requirements:
 
 - Docker Engine or Docker Desktop with Docker Compose v2.
-- Git, to clone and update the repository.
-- A free TCP port 8501 on the host.
+- A free host TCP port 8501.
+- An OIDC provider and configured client credentials.
+- A URL-safe PostgreSQL owner password and a separate application password.
 
 Build and start:
 
-```bash
+~~~bash
 docker compose up --build --detach
-```
+~~~
 
-Inspect health and logs:
+Inspect services and logs:
 
-```bash
+~~~bash
 docker compose ps
 docker compose logs --follow crop-engine
-```
+docker compose logs --follow db
+~~~
 
-Open the app at:
+Open the application at:
 
-```text
+~~~text
 http://127.0.0.1:8501
-```
+~~~
 
-The Compose file binds the application to localhost only. This is intentional: it prevents an unauthenticated Streamlit service from being exposed directly on every network interface. The container runs as UID/GID 10001, uses a read-only root filesystem, drops Linux capabilities, enables no-new-privileges, and uses a small writable temporary filesystem.
+The first successful sign-in for CROP_BOOTSTRAP_ADMIN_EMAIL creates the initial admin account. After that, the administrator provisions named users in the Investigation Case Management page.
 
-Stop the application:
+## 3. Container and database security
 
-```bash
-docker compose down
-```
+The application container:
 
-Update to a newer repository revision:
+- Runs as UID/GID 10001, not root.
+- Uses a read-only root filesystem and a small writable /tmp.
+- Drops Linux capabilities and enables no-new-privileges.
+- Binds to host localhost only by default.
+- Waits for PostgreSQL health and runs Alembic migrations before launching Streamlit.
+- Uses crop_app for runtime PostgreSQL access.
 
-```bash
-git pull
-docker compose up --build --detach
-```
+The PostgreSQL container uses crop_owner for database initialization and migrations. A database initialization script creates crop_app as a separate login role. The migration grants schema usage and table DML to crop_app; it does not grant that runtime account schema ownership or migration privileges.
 
-No user-uploaded files or database records are stored by this container, so replacing it does not migrate application data.
+The database port is not published on the host. A named Docker volume, crop_postgres_data, persists PostgreSQL data between container replacements.
 
-## 2. Direct Docker run
+If you change the database initialization script or database passwords after the named volume has already been initialized, PostgreSQL will not automatically recreate roles or rotate stored credentials. Apply password/role changes through a controlled database administration procedure.
 
-To build a versioned image:
+## 4. Remote production ingress
 
-```bash
-docker build --pull --tag crop-engine:1.4.0 .
-```
+Do not expose port 8501 directly to the public internet. For remote use, place a maintained HTTPS reverse proxy or identity-aware access gateway in front of the localhost-bound Compose service.
 
-To start it with the same core runtime restrictions as Compose:
-
-```bash
-docker run --detach \
-  --name crop-engine \
-  --publish 127.0.0.1:8501:8501 \
-  --read-only \
-  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-  --security-opt no-new-privileges \
-  --cap-drop ALL \
-  crop-engine:1.4.0
-```
-
-The image includes a Docker health check at Streamlit's `/_stcore/health` endpoint. Check status with:
-
-```bash
-docker inspect --format '{{.State.Health.Status}}' crop-engine
-docker logs --follow crop-engine
-```
-
-Remove the container when finished:
-
-```bash
-docker rm --force crop-engine
-```
-
-## 3. Streamlit Community Cloud
-
-For a managed Streamlit deployment:
-
-1. Sign in to Streamlit Community Cloud and connect the GitHub account that can read this repository.
-2. Create an app from the intended repository and branch.
-3. Set the application entry point to `app.py`.
-4. Select Python 3.12 or another supported version in the repository's Python range.
-5. Use `requirements.txt` for application dependencies.
-6. Deploy and confirm that the app opens and the synthetic-data warning is visible.
-7. Test a small, non-sensitive CSV before accepting operational data.
-
-Community-hosted deployment is not a substitute for an identity and data-governance design. Verify the host's current access, privacy, resource, retention, and upload policies before using it. Do not upload confidential or regulated price datasets to a public app.
-
-## 4. Production reverse proxy and access control
-
-The Compose service binds to host loopback. For a remote server, place a maintained HTTPS reverse proxy or identity-aware access gateway in front of it. Configure that gateway to:
+Configure the gateway to:
 
 - Require authentication before forwarding requests.
 - Terminate TLS and redirect HTTP to HTTPS.
 - Preserve WebSocket upgrade traffic used by Streamlit.
-- Set request-body limits consistent with the 25 MB CSV upload limit.
+- Set request-body limits consistent with the 25 MB upload limit.
 - Forward client and scheme information using the proxy's documented headers.
-- Apply access logs, rate limits, and security updates at the proxy layer.
+- Apply access logs, rate limits, and host/security updates.
 
-Do not change the Compose binding to `0.0.0.0:8501:8501` on an internet-facing host unless a separate access-control layer protects the service. Streamlit's CORS and XSRF settings are explicitly enabled, but they are not user authentication.
+Streamlit CORS/XSRF protections and OIDC login are enabled, but these do not replace HTTPS, network policy, identity-provider configuration, or host monitoring.
 
-## 5. Configuration
+For a hosted environment, update OIDC redirect_uri to the production URL and register the same callback URL at the provider. Do not reuse local cookie secrets or client secrets in other environments.
 
-The current application needs no API keys and has no required external service. Streamlit settings are kept in `.streamlit/config.toml`.
+## 5. Database migrations
 
-- Maximum uploaded CSV size: 25 MB.
-- CORS: enabled.
-- XSRF protection: enabled.
-- Anonymous usage statistics: disabled.
+The container runs migrations using MIGRATION_DATABASE_URL, which points to crop_owner. The Streamlit process uses DATABASE_URL, which points to crop_app. For manual migration operations, connect with the owner/migration credential:
 
-If an integration is added later, inject its credentials through the hosting platform's secret manager. Do not commit `.env`, Streamlit secrets, passwords, or tokens.
+~~~bash
+DATABASE_URL='postgresql+psycopg://crop_owner:OWNER_PASSWORD@localhost:5432/crop_engine' python -m alembic upgrade head
+python -m alembic current
+python -m alembic check
+~~~
 
-## 6. CI validation
+Never put the owner credential into the Streamlit runtime's DATABASE_URL.
 
-GitHub Actions validates the Python package on Python 3.11, 3.12, and 3.13. The container workflow validates Compose configuration, builds and starts the actual Compose service, verifies UID/GID 10001, confirms a read-only root filesystem and dropped Linux capabilities, and waits for the Streamlit health endpoint to respond.
+## 6. Database backup and restore
 
-A green CI run verifies the build and startup smoke test. It does not verify a particular cloud provider, TLS certificate, DNS record, identity policy, production workload, or external data feed.
+Back up PostgreSQL:
 
-## 7. Operations, backups, and rollback
+~~~bash
+docker compose exec -T db pg_dump -U crop_owner -d crop_engine -Fc > crop_engine_backup.dump
+~~~
 
-The app has no server-side database or durable file store. Back up source datasets in the authoritative system from which they came; the app is not the system of record. Keep source provenance and licensing information with those source datasets.
+Restore into a separately prepared database after validating the backup:
 
-For a release, build and retain an image tagged with the Git commit SHA. Roll back by restarting the previous known-good image tag. Check container health and application logs after either deployment or rollback.
+~~~bash
+cat crop_engine_backup.dump | docker compose exec -T db pg_restore -U crop_owner -d crop_engine --clean --if-exists
+~~~
 
-## 8. Production acceptance checklist
+Do not restore over the only live copy without a tested recovery procedure. Keep backup encryption, off-host storage, retention, and periodic restore verification under the deployment operator's control.
 
-- [ ] Decide the hosting provider and region.
-- [ ] Establish a private HTTPS access path and verify authentication externally.
-- [ ] Confirm the data owner has approved the datasets and their use.
-- [ ] Verify current host resource limits against the expected data size and concurrent users.
-- [ ] Run the container smoke test and dashboard upload/export checks on the target host.
-- [ ] Configure monitoring and log retention without recording uploaded source rows.
-- [ ] Define source-data backups and a rollback owner.
-- [ ] Validate the deployment URL and access policy with intended users.
+## 7. Local development without OIDC
 
-Until these environment-specific checks are completed, treat the container as a deployment-ready build artifact and the Compose configuration as a secure local deployment profile, not as a completed public production launch.
+For dashboard/forecasting development only:
+
+~~~powershell
+$env:CROP_ENV = "development"
+$env:CROP_AUTH_MODE = "disabled"
+python -m streamlit run app.py
+~~~
+
+This bypass is rejected in production and case management remains unavailable in this mode. Do not use it on a shared host, preview environment, or public network.
+
+## 8. CI validation
+
+GitHub Actions validates Python 3.11, 3.12, and 3.13 against a PostgreSQL 16 service. Each matrix job creates the restricted application role, applies Alembic migrations, checks migration/model consistency, executes the test suite, and verifies that the runtime account can access the migrated schema.
+
+The container workflow builds the production image, starts the full Compose profile, verifies the non-root UID, read-only filesystem, dropped capabilities, PostgreSQL schema, restricted runtime DB identity, and Streamlit HTTP health endpoint.
+
+A green CI run verifies the tested container and database startup path. It does not verify a particular cloud provider, DNS record, external identity provider tenant, TLS certificate, or production workload.
+
+## 9. Stop and update
+
+Stop the application and database containers while retaining the persistent data volume:
+
+~~~bash
+docker compose down
+~~~
+
+Pull and rebuild after updating the repository:
+
+~~~bash
+git pull
+docker compose up --build --detach
+~~~
+
+Do not add --volumes to the normal shutdown command. It deletes the persistent PostgreSQL volume and all stored case/user records.
+
+## 10. Production acceptance checklist
+
+- [ ] Set up an organization-approved OIDC application and verified email claim.
+- [ ] Register the production callback URI and set real secrets.
+- [ ] Configure the bootstrap administrator email.
+- [ ] Place the app behind authenticated HTTPS ingress.
+- [ ] Confirm the initial administrator can sign in and provision users.
+- [ ] Verify each role against the permission matrix and case visibility rules.
+- [ ] Validate database backups and a restore drill.
+- [ ] Configure host monitoring, log retention, and database availability alerts.
+- [ ] Agree case-data retention and evidence-reference policies.
+- [ ] Record release image digest and rollback owner.
+
+Until these environment-specific checks are completed, treat this as a deployment-ready application package, not as a completed public production launch.
