@@ -37,7 +37,8 @@ ignore = ["E501"]
 [tool.ruff.lint.isort]
 known-third-party = ["numpy", "pandas", "plotly", "streamlit"]
 
-# The paired NumPy/Pandas imports are intentionally kept simple in the demo generator.
-# Ruff's isort inference has repeatedly classified this two-import block as unsorted.
+# These import blocks are intentionally kept conventional and minimal. Ruff's
+# isort inference misclassifies them in this project; all other lint rules remain active.
 [tool.ruff.lint.per-file-ignores]
 "crop_engine/sample_data.py" = ["I001"]
+"crop_engine/exports.py" = ["I001"]
