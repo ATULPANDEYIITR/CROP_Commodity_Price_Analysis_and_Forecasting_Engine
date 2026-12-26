@@ -1,3 +1,19 @@
+## 1.4.0 (unreleased) - 2026-12-26
+
+### Added
+- Bounded CSV ingestion for interactive uploads with a configurable byte limit and consistent validation errors.
+- Spreadsheet-formula neutralization for CSV downloads while retaining numeric columns.
+- A non-root, read-only container image with a local-only default port binding and health check.
+- Container smoke-test CI, deployment guidance, architecture notes, security guidance, and dependency update automation.
+
+### Fixed
+- Route both dashboard upload paths through the shared validated CSV reader.
+- Apply safe CSV serialization to dashboard forecast, market scorecard, market-linkage, and scenario downloads.
+
+### Security
+- Make Streamlit CORS and XSRF protections explicit in application configuration.
+- Keep confidential data, environment files, and Streamlit credentials out of the container build context.
+
 ## 1.3.1 (unreleased) - 2026-12-26
 
 ### Fixed
