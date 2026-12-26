@@ -12,7 +12,6 @@ from sqlalchemy.orm.exc import StaleDataError
 from crop_engine.models import CaseEvent, CaseNote, InvestigationCase, User
 from crop_engine.permissions import (
     PermissionDenied,
-    can_access_case,
     require_case_access,
     require_permission,
     visible_case_filter,
@@ -190,6 +189,7 @@ def update_case(
         allowed = {
             "title",
             "description",
+            "status",
             "priority",
             "commodity",
             "market",
