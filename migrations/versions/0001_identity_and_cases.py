@@ -104,15 +104,8 @@ def upgrade() -> None:
     # The application connects with a restricted DML role. Schema migrations run
     # separately through crop_owner; runtime sessions cannot create or alter tables.
     op.execute("GRANT USAGE ON SCHEMA public TO crop_app")
-    op.execute(
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO crop_app"
-    )
-    op.execute(
-        "ALTER DEFAULT PRIVILEGES FOR ROLE crop_owner IN SCHEMA public "
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO crop_app"
-    )
-    # Notes and audit-event tables are append-only for the application role.
-    op.execute("REVOKE UPDATE, DELETE ON case_notes, case_events FROM crop_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE ON users, investigation_cases TO crop_app")
+    op.execute("GRANT SELECT, INSERT ON case_notes, case_events TO crop_app")
 
 
 def downgrade() -> None:
