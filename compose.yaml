@@ -4,12 +4,14 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-crop_engine}
-      POSTGRES_USER: crop_app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: crop_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Set POSTGRES_OWNER_PASSWORD in .env}
+      CROP_APP_PASSWORD: ${CROP_APP_PASSWORD:?Set CROP_APP_PASSWORD in .env}
     volumes:
       - crop_postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crop_app -d ${POSTGRES_DB:-crop_engine}"]
+      test: ["CMD-SHELL", "pg_isready -U crop_owner -d ${POSTGRES_DB:-crop_engine}"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -32,7 +34,8 @@ services:
       CROP_ENV: ${CROP_ENV:-production}
       CROP_AUTH_MODE: ${CROP_AUTH_MODE:-oidc}
       CROP_BOOTSTRAP_ADMIN_EMAIL: ${CROP_BOOTSTRAP_ADMIN_EMAIL:?Set CROP_BOOTSTRAP_ADMIN_EMAIL in .env}
-      DATABASE_URL: postgresql+psycopg://crop_app:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-crop_engine}
+      DATABASE_URL: postgresql+psycopg://crop_app:${CROP_APP_PASSWORD}@db:5432/${POSTGRES_DB:-crop_engine}
+      MIGRATION_DATABASE_URL: postgresql+psycopg://crop_owner:${POSTGRES_OWNER_PASSWORD}@db:5432/${POSTGRES_DB:-crop_engine}
     volumes:
       - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
     depends_on:
