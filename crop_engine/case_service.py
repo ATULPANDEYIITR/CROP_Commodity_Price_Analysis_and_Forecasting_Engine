@@ -61,7 +61,10 @@ def list_cases(
     limit: int = 50,
     offset: int = 0,
 ) -> list[InvestigationCase]:
-    require_permission(actor, "cases:read_all" if actor.role in {"admin", "reviewer", "viewer"} else "cases:read_owned")
+    require_permission(
+        actor,
+        "cases:read_all" if actor.role in {"admin", "reviewer", "viewer"} else "cases:read_owned",
+    )
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
         raise CaseValidationError("limit must be an integer between 1 and 100.")
     if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
@@ -90,9 +93,7 @@ def list_cases(
         statement = statement.where(InvestigationCase.priority == priority)
     return list(
         session.scalars(
-            statement.order_by(InvestigationCase.updated_at.desc())
-            .limit(limit)
-            .offset(offset)
+            statement.order_by(InvestigationCase.updated_at.desc()).limit(limit).offset(offset)
         ).all()
     )
 
@@ -213,7 +214,9 @@ def update_case(
         elif field == "description":
             value = str(value).strip()
             if not value or len(value) > 20000:
-                raise CaseValidationError("A description between 1 and 20,000 characters is required.")
+                raise CaseValidationError(
+                    "A description between 1 and 20,000 characters is required."
+                )
         elif field == "priority":
             value = str(value)
             if value not in CASE_PRIORITIES:
@@ -247,7 +250,9 @@ def update_case(
                 raise CaseValidationError("Tags must contain up to 20 values.")
             value = [str(part).strip()[:40] for part in value if str(part).strip()]
         elif field in {"commodity", "market", "price_unit", "source_reference"}:
-            maximum = {"commodity": 120, "market": 160, "price_unit": 80, "source_reference": 500}[field]
+            maximum = {"commodity": 120, "market": 160, "price_unit": 80, "source_reference": 500}[
+                field
+            ]
             value = _optional_text(value, maximum)
 
         previous = getattr(case, field)
@@ -312,7 +317,9 @@ def list_case_events(session: Session, actor: User, case_id: UUID) -> list[CaseE
     require_permission(actor, "cases:comment")
     return list(
         session.scalars(
-            select(CaseEvent).where(CaseEvent.case_id == case.id).order_by(CaseEvent.created_at.asc())
+            select(CaseEvent)
+            .where(CaseEvent.case_id == case.id)
+            .order_by(CaseEvent.created_at.asc())
         ).all()
     )
 
