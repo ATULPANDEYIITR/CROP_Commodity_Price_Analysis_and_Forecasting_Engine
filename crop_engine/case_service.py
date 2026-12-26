@@ -230,7 +230,9 @@ def update_case(
                 raise PermissionDenied("Only administrators can change an archived case.")
             if value == "closed":
                 case.closed_at = datetime.now(UTC)
-            elif case.status == "closed":
+            elif case.status == "closed" and value != "archived":
+                case.closed_at = None
+            elif case.status == "archived" and value in {"open", "in_review"}:
                 case.closed_at = None
         elif field == "assigned_to_id":
             require_permission(actor, "cases:assign")
