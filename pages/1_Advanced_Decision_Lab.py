@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from crop_engine.auth_ui import require_current_user
 from crop_engine.data import DataValidationError, normalize_price_data, read_price_csv
 from crop_engine.exports import safe_csv_bytes
 from crop_engine.market_linkage import (
@@ -17,6 +18,8 @@ from crop_engine.scenarios import SCENARIO_PROFILES, simulate_price_scenarios
 from crop_engine.service import run_forecast
 
 st.set_page_config(page_title="CROP | Decision Intelligence Lab", layout="wide")
+
+current_user = require_current_user(st)
 st.title("Advanced Decision Intelligence Lab")
 st.caption(
     "Compare market co-movement and test transparent price-shock assumptions. "
