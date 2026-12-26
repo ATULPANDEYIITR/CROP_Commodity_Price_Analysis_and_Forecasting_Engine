@@ -1,6 +1,6 @@
 # CROP | Commodity Price Analysis and Forecasting Engine
 
-A Python application for validating crop-price observations, exploring market history, comparing transparent time-series baselines, and exporting reproducible forecasts. The product includes an interactive Streamlit dashboard and a command-line interface for repeatable CSV workflows.
+A named-user agricultural market intelligence application for validating crop-price observations, exploring market history, comparing transparent time-series baselines, managing investigation cases, and exporting reproducible forecasts. The product includes a Streamlit dashboard, OpenID Connect sign-in, PostgreSQL-backed role-based case management, and a command-line interface for repeatable CSV workflows.
 
 > **Data integrity notice:** the built-in dataset is synthetic demonstration data. It is not sourced from Agmarknet or a live mandi feed. Do not use demo values for procurement, trading, or operational decisions. Upload verified observations with documented provenance before interpreting forecasts.
 
@@ -19,6 +19,8 @@ A Python application for validating crop-price observations, exploring market hi
 - Compare same-commodity, same-unit market scorecards.
 - Choose empirical residual-band coverage (80%, 90%, or 95%) and download spreadsheet-safe CSV exports.
 - Run repeatable forecasts from scripts or the command line.
+- Authenticate named users through an OIDC identity provider and enforce PostgreSQL-backed roles.
+- Register investigation cases, assign investigators, record notes, and retain a case-event audit history.
 
 ## Quick start
 
@@ -30,10 +32,12 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
+$env:CROP_ENV = "development"
+$env:CROP_AUTH_MODE = "disabled"
 python -m streamlit run app.py
 ```
 
-For macOS or Linux, activate the environment with `source .venv/bin/activate` after creating it. Streamlit prints the local dashboard URL when it starts. The default dataset is deterministic and synthetic so that the interface can be explored without a data connection.
+For macOS or Linux, activate the environment with `source .venv/bin/activate` after creating it. Streamlit prints the local dashboard URL when it starts. The explicit development bypass permits dashboard exploration without an OIDC provider, but disables investigation case management. For named-user authentication and PostgreSQL cases, follow [the authentication and cases guide](docs/authentication-and-cases.md). The default dataset is deterministic and synthetic so that the forecasting interface can be explored without a data connection.
 
 ## Input data contract
 
@@ -132,7 +136,14 @@ crop_engine.service
       +--> crop_engine.metrics      holdout and rolling evaluation metrics
       +--> crop_engine.analytics    price risk, anomaly, and market scorecards
       +--> crop_engine.reporting    SHA-256 provenance and JSON audit reports
+      +--> crop_engine.auth         verified OIDC identity to named-user mapping
+      +--> crop_engine.permissions  role and case-scope enforcement
+      +--> crop_engine.case_service case lifecycle, notes, and event audit
+      +--> crop_engine.database     PostgreSQL engine and session lifecycle
       +--> crop_engine.sample_data  deterministic synthetic demo generator
+
+PostgreSQL / Alembic
+      +--> users, investigation_cases, case_notes, case_events
 ```
 
 The forecasting core is independent of Streamlit:
@@ -157,7 +168,7 @@ print(result.forecast)
 
 ## Setup, configuration, and security
 
-No API key or external service is required. `.env.example` documents that no secrets are required by the current release. The Streamlit configuration sets a 25 MB upload cap and disables anonymous usage-stat collection. Keep confidential datasets and credentials out of Git; `.gitignore` excludes common local secrets and generated outputs.
+The full application requires a PostgreSQL database and an OIDC identity provider. Configure credentials in `.env` and `.streamlit/secrets.toml`; never commit either file. The Compose profile provisions PostgreSQL, applies Alembic migrations, and uses separate owner/migration and restricted runtime database accounts. The Streamlit configuration retains a 25 MB upload cap and disables anonymous usage-stat collection.
 
 Install application dependencies with `python -m pip install -r requirements.txt`. Install test and lint tools with `python -m pip install -r requirements-dev.txt`.
 
@@ -174,9 +185,9 @@ GitHub Actions runs lint, formatting, tests, and compilation on Python 3.11, 3.1
 
 ## Deployment
 
-See [the deployment guide](docs/deployment.md) for a hardened Docker image, Docker Compose startup, health checks, Streamlit Community Cloud setup, and production access-control guidance. The container runs as a non-root user, uses a read-only root filesystem, and binds to localhost by default through Compose.
+See [the deployment guide](docs/deployment.md) and [authentication and case-management guide](docs/authentication-and-cases.md) for PostgreSQL-backed startup, OIDC configuration, database migrations, case RBAC, health checks, and production access-control guidance. The container runs as a non-root user, uses a read-only root filesystem, and binds to localhost by default through Compose.
 
-This repository does not provision a hosting account, domain, database, identity provider, or public production endpoint. No live deployment URL is claimed.
+The repository provides deployment configuration but does not provision an identity-provider tenant, production credentials, cloud account, DNS, TLS certificate, or public endpoint. No live deployment URL is claimed.
 
 ## Troubleshooting
 
@@ -192,7 +203,7 @@ This repository does not provision a hosting account, domain, database, identity
 
 The current package version is `1.4.0` (development). Read [the architecture notes](docs/architecture.md) and [the security policy](SECURITY.md) before operating a hosted instance.
 
-This repository delivers an advanced, validated baseline analytics and forecasting application, not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, authenticated multi-user access, database persistence, scheduled retraining, model monitoring, and external deployment are not enabled or claimed.
+This repository delivers an advanced, validated baseline analytics and forecasting application with named-user OIDC authentication, PostgreSQL-backed RBAC and investigation cases. It is not a live market-data feed or a guarantee of future prices. Live Agmarknet connectors, scheduled retraining, and model-performance monitoring are not enabled or claimed.
 
 
 ## Advanced decision intelligence lab (1.3.0)
