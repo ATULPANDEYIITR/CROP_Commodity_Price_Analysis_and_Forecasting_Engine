@@ -1,0 +1,53 @@
+name: Container smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container:
+    name: Build and start application container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build production image
+        run: docker build --pull --tag crop-engine:ci .
+
+      - name: Verify non-root container and HTTP health
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_id="$(docker run --detach --publish 127.0.0.1:8501:8501 crop-engine:ci)"
+          cleanup() {
+            docker logs "$container_id" || true
+            docker rm --force "$container_id" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          configured_user="$(docker inspect --format '{{.Config.User}}' "$container_id")"
+          test "$configured_user" = "10001:10001"
+
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health >/dev/null; then
+              echo "Streamlit health endpoint is responding."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Application did not become healthy within 90 seconds."
+          docker logs "$container_id"
+          exit 1
