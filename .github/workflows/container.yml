@@ -16,12 +16,35 @@ concurrency:
 
 jobs:
   container:
-    name: Build and start application container
+    name: Build and start PostgreSQL-backed application
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+
+      - name: Configure CI secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > .env <<'EOF'
+          POSTGRES_DB=crop_engine
+          POSTGRES_OWNER_PASSWORD=ci_owner_password_hex_0123456789
+          CROP_APP_PASSWORD=ci_app_password_hex_9876543210
+          CROP_BOOTSTRAP_ADMIN_EMAIL=admin@example.test
+          CROP_ENV=production
+          CROP_AUTH_MODE=oidc
+          EOF
+
+          mkdir -p .streamlit
+          cat > .streamlit/secrets.toml <<'EOF'
+          [auth]
+          redirect_uri = "http://localhost:8501/oauth2callback"
+          cookie_secret = "ci-only-cookie-secret-0123456789abcdef"
+          client_id = "container-ci-client"
+          client_secret = "container-ci-secret"
+          server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+          EOF
 
       - name: Validate Compose configuration
         run: docker compose config --quiet
@@ -29,19 +52,39 @@ jobs:
       - name: Build production image
         run: docker compose build --pull crop-engine
 
-      - name: Verify restricted Compose runtime and HTTP health
+      - name: Verify restricted PostgreSQL-backed Compose runtime
         shell: bash
         run: |
           set -euo pipefail
           cleanup() {
             docker compose logs || true
-            docker compose down --remove-orphans || true
+            docker compose down --remove-orphans --volumes || true
           }
           trap cleanup EXIT
 
           docker compose up --detach
-          container_id="$(docker compose ps --quiet crop-engine)"
+          container_id=""
+          for attempt in $(seq 1 60); do
+            container_id="$(docker compose ps --quiet crop-engine)"
+            if [ -n "$container_id" ]; then
+              break
+            fi
+            sleep 2
+          done
           test -n "$container_id"
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health >/dev/null; then
+              echo "Streamlit health endpoint is responding after PostgreSQL migrations."
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "Application did not become healthy within 120 seconds."
+              docker compose logs
+              exit 1
+            fi
+            sleep 2
+          done
 
           configured_user="$(docker inspect --format '{{.Config.User}}' "$container_id")"
           test "$configured_user" = "10001:10001"
@@ -52,14 +95,5 @@ jobs:
           dropped_caps="$(docker inspect --format '{{json .HostConfig.CapDrop}}' "$container_id")"
           test "$dropped_caps" = '["ALL"]'
 
-          for attempt in $(seq 1 45); do
-            if curl --fail --silent http://127.0.0.1:8501/_stcore/health >/dev/null; then
-              echo "Compose application is healthy with the expected runtime restrictions."
-              exit 0
-            fi
-            sleep 2
-          done
-
-          echo "Application did not become healthy within 90 seconds."
-          docker compose logs
-          exit 1
+          docker compose exec -T crop-engine python -c \
+            "import os; from sqlalchemy import create_engine, inspect, text; e=create_engine(os.environ['DATABASE_URL']); c=e.connect(); assert c.scalar(text('select current_user')) == 'crop_app'; assert {'users','investigation_cases','case_notes','case_events','alembic_version'}.issubset(set(inspect(e).get_table_names())); c.close(); e.dispose(); print('PostgreSQL schema and least-privilege runtime account verified.')"
