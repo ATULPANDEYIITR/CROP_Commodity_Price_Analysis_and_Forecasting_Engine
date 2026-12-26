@@ -1,3 +1,13 @@
+## 1.3.1 (unreleased) - 2026-12-26
+
+### Fixed
+- Preserve the complete regular calendar grid when estimating cross-market lead/lag correlations, so missing periods cannot be compressed into false adjacent observations.
+- Require the configured minimum number of valid aligned return pairs for every candidate lag.
+- Report the observation count for the selected lag and distinguish insufficient aligned data from a zero-lag result.
+
+### Added
+- Regression tests for gapped market histories and under-sampled lag candidates.
+
 ## 1.3.0 (unreleased) - 2026-12-24
 
 ### Added
@@ -21,7 +31,7 @@
 ### Added
 - Privacy-conscious JSON forecast audit reports with deterministic run IDs and SHA-256 normalized-dataset fingerprints.
 - Audit evidence for configuration, source labels, holdout metrics, rolling-origin folds, validation predictions, forecasts, and warnings.
-- Dashboard audit-report download and CLI `--report-json` output.
+- Dashboard audit-report download and CLI report-json output.
 - Audit report tests for stable run IDs, changed-input fingerprints, and atomic JSON output.
 
 ### Notes
