@@ -84,10 +84,10 @@ PostgreSQL is the system of record for user accounts, case records, notes, and c
 
 Two database accounts are used:
 
-- crop_owner owns the database and runs Alembic migrations during container startup.
+- crop_owner owns the database and is supplied only to the short-lived `migrate` service that runs Alembic.
 - crop_app is the runtime account. It has schema usage and table DML rights but cannot create or alter database objects.
 
-The interactive Streamlit process receives only the crop_app connection string. The migration connection is used by the startup migration command and is not reused by the app.
+The interactive Streamlit process receives only the crop_app connection string. A separate one-shot migrator receives crop_owner; the owner credential is never injected into the Streamlit container.
 
 Uploaded price CSV files are held in the active Streamlit session and are not persisted. Case file attachments and evidence uploads are not implemented in this release.
 
