@@ -15,7 +15,9 @@ from crop_engine.auth import (
 from crop_engine.models import User
 
 
-def claims(email: str = "admin@example.test", *, subject: str = "subject-1", now: int = 1_800_000_000):
+def claims(
+    email: str = "admin@example.test", *, subject: str = "subject-1", now: int = 1_800_000_000
+):
     return {
         "iss": "https://identity.example.test",
         "sub": subject,
