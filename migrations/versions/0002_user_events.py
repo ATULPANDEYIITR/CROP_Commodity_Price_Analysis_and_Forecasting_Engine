@@ -31,10 +31,7 @@ def upgrade() -> None:
         "user_events",
         ["target_user_id", "created_at"],
     )
-    op.execute(
-        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO crop_app"
-    )
-    op.execute("REVOKE UPDATE, DELETE ON user_events FROM crop_app")
+    op.execute("GRANT SELECT, INSERT ON user_events TO crop_app")
 
 
 def downgrade() -> None:
