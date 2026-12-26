@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from crop_engine.models import User, UserEvent
-from crop_engine.permissions import PermissionDenied, require_permission
+from crop_engine.permissions import require_permission
 
 VALID_ROLES = frozenset({"admin", "investigator", "reviewer", "viewer"})
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
