@@ -283,7 +283,7 @@ def add_case_note(session: Session, actor: User, case_id: UUID, body: str) -> Ca
     content = body.strip()
     if not content or len(content) > 10000:
         raise CaseValidationError("A note between 1 and 10,000 characters is required.")
-    note = CaseNote(case_id=case.id, author_id=actor.id, body=content)
+    note = CaseNote(id=uuid4(), case_id=case.id, author_id=actor.id, body=content)
     session.add(note)
     _record_event(
         session,
